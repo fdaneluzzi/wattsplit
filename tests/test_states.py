@@ -31,6 +31,34 @@ def test_a_washers_status_text_is_read_as_a_cycle_not_as_a_switch():
     assert on_off("sensor", "some_new_status") is None  # never guessed as off
 
 
+HOME_CONNECT_OPTIONS = [
+    "inactive", "ready", "delayedstart", "run", "pause",
+    "actionrequired", "finished", "error", "aborting",
+]
+
+
+def test_a_home_connect_operation_state_is_read_as_a_cycle():
+    # issue #7: BSH appliances say "run", not "running"
+    assert on_off("sensor", "run") is True
+    for idle in ("inactive", "ready", "delayedstart", "pause", "finished", "error"):
+        assert on_off("sensor", idle) is False, idle
+    # mid-program states that can mean either stay unknown
+    assert on_off("sensor", "actionrequired") is None
+    assert on_off("sensor", "aborting") is None
+
+
+def test_a_home_connect_appliance_picks_its_operation_state_sensor():
+    coffee = [
+        ("switch.coffee_machine_power", "on", {}),
+        (
+            "sensor.coffee_machine_operation_state",
+            "ready",
+            {"device_class": "enum", "options": HOME_CONNECT_OPTIONS},
+        ),
+    ]
+    assert pick_state_entity(coffee) == "sensor.coffee_machine_operation_state"
+
+
 def test_every_lg_air_conditioner_of_the_real_house_picks_its_climate_entity():
     device = [
         ("switch.ar_condicionado4_power", "on", {}),
