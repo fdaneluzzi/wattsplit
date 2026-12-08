@@ -17,12 +17,14 @@ RUNNING_WORDS = frozenset(
         "on", "running", "active", "washing", "rinsing", "spinning", "drying",
         "rinse_hold", "cool_down", "cooling", "heating", "refreshing", "detecting",
         "in_progress", "busy", "playing",
+        "run",  # Home Connect (BSH) operation state
     }
 )
 IDLE_WORDS = frozenset(
     {
         "off", "power_off", "initial", "sleep", "reserved", "pause", "paused",
         "error", "end", "finished", "idle", "standby", "ready", "stopped", "done",
+        "inactive", "delayedstart",  # Home Connect (BSH): not drawing its load yet
     }
 )
 _CLIMATE_ACTIVE = frozenset({"cooling", "heating", "drying", "fan"})
