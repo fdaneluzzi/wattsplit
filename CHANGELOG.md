@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix: a Home Connect (Bosch, Siemens, Neff) appliance linked through its operation-state sensor never turned on, because that sensor says `run`, not `running` (issue #7). `run` now means on, and `inactive` and `delayedstart` mean off; such a sensor is also picked over the appliance's power switch.
+
 ## 0.5.3 - 2026-11-16
 
 - Fix: answering a discovered load with "one of my appliances" replaced the appliance's power levels with the new one instead of adding it, so every answer undid the previous one (issue #6). The levels are now merged; a level the appliance already covers is not added twice.
