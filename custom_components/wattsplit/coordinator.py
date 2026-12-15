@@ -573,13 +573,13 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                         self.log.add_edge, ev_edge, device_id
                     )
 
-        for device_id in self.diss.check_coherence(now, house):
+        for device_id in self.diss.check_coherence(now, house, measured):
             _LOGGER.debug(
-                "Closed the run of %s: the house draws %.0f W, less than the run claims",
+                "Closed the run of %s: %.0f W of the house is unmetered, less than the run claims",
                 self.config_entry.subentries[device_id].title
                 if device_id in self.config_entry.subentries
                 else device_id,
-                house,
+                max(0.0, house - measured),
             )
 
         if self._candidates_dirty and now - self._candidates_at >= CANDIDATES_EVERY_S:
@@ -749,6 +749,11 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         )[:MAX_ISSUES]
         wanted = {self._issue_id(c): c for c in ranked}
         for issue_id in self._issue_ids - set(wanted):
+            # Deleting an ignored item would drop its dismissal from the registry,
+            # and it would come back as new (issue #12). Leave it where it is.
+            entry = registry.async_get_issue(DOMAIN, issue_id)
+            if entry is not None and entry.dismissed_version is not None:
+                continue
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         for issue_id, c in wanted.items():
             likely = titles.get(c.likely_device) if c.likely_device else None
@@ -786,7 +791,12 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                     "recent": recent,
                 },
             )
-        self._issue_ids = set(wanted)
+        self._issue_ids = set(wanted) | {
+            i
+            for i in self._issue_ids - set(wanted)
+            if (e := registry.async_get_issue(DOMAIN, i)) is not None
+            and e.dismissed_version is not None
+        }
 
     def latent_options(self) -> list[dict[str, str]]:
         """Appliances without an entity, as choices for a discovered load."""

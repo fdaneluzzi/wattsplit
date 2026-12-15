@@ -177,3 +177,21 @@ def test_a_stuck_run_that_ends_by_chance_does_not_widen_the_limit():
     diss.on_edge(Edge(t, 1340.0, t))
     diss.on_edge(Edge(t + 6 * 3600, -1340.0, t + 6 * 3600))  # six hours: not a real run
     assert diss._latent["pump"].run_limit_s() == before
+
+
+def test_metered_appliances_are_not_available_to_an_inferred_run():
+    """Issue #14: a busy house that is fully metered cannot hide a stuck run."""
+    diss = Disaggregator([DeviceSpec("hob", "Hob", power_levels_w=(453.0,))])
+    diss.on_edge(Edge(1000, 450.0, 1000))
+    # whole home 650 W, metered appliances draw 403 W: 247 W is left, under 453 * 0.75
+    assert diss.check_coherence(1100, 650.0, 403.0) == []
+    assert diss.check_coherence(1150, 650.0, 403.0) == ["hob"]
+    assert not diss.snapshot()["hob"].is_on
+
+
+def test_without_metered_power_the_check_is_unchanged():
+    diss = Disaggregator([DeviceSpec("hob", "Hob", power_levels_w=(453.0,))])
+    diss.on_edge(Edge(1000, 450.0, 1000))
+    assert diss.check_coherence(1100, 650.0) == []
+    assert diss.check_coherence(1150, 650.0) == []
+    assert diss.snapshot()["hob"].is_on

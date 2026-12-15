@@ -52,6 +52,9 @@ class Disaggregator:
     # less than this share of what the running inferred devices claim, for this long,
     # a down-step was missed and the largest run is closed.
     _INCOHERENT_FRACTION = 0.5
+    # What is left after the meters is also measured, not just a rough total, and it
+    # still contains the base load, so a stuck run has to fit in it with less slack.
+    _INCOHERENT_FRACTION_METERED = 0.75
     _INCOHERENT_S = 45.0
     # Closing an open run is evidence a state device's claim must beat by this factor.
     _CLOSE_BONUS = 0.5
@@ -313,7 +316,9 @@ class Disaggregator:
 
     # -- consistency with the whole home ---------------------------------------------
 
-    def check_coherence(self, ts: float, house_w: float | None) -> list[str]:
+    def check_coherence(
+        self, ts: float, house_w: float | None, metered_w: float = 0.0
+    ) -> list[str]:
         """End inferred runs the whole-home power says cannot be going on.
 
         Edges can be missed (a fall that merged with another load, or was claimed by
@@ -322,10 +327,16 @@ class Disaggregator:
         such a run: the home drawing far less than the running inferred devices
         claim (a load cannot exceed the total), and a run lasting far longer than
         any this device has finished. Returns the ids of the devices closed.
+
+        ``metered_w`` is what appliances with their own power meter draw. It is not
+        available to an inferred run, so it is taken off the whole home first
+        (issue #14: a busy but fully metered house hid a stuck run).
         """
         closed: list[str] = []
         if house_w is None:
             return closed
+        fraction = self._INCOHERENT_FRACTION_METERED if metered_w > 0 else self._INCOHERENT_FRACTION
+        house_w = max(0.0, house_w - max(0.0, metered_w))
         for dev in self._latent.values():
             if dev.is_on and dev.since is not None and ts - dev.since > dev.run_limit_s():
                 dev.force_close()
@@ -334,12 +345,12 @@ class Disaggregator:
         running = sorted(
             (d for d in self._latent.values() if d.is_on), key=lambda d: -d.level_w
         )
-        if running and house_w < self._INCOHERENT_FRACTION * sum(d.level_w for d in running):
+        if running and house_w < fraction * sum(d.level_w for d in running):
             if self._incoherent_since is None:
                 self._incoherent_since = ts
             if ts - self._incoherent_since >= self._INCOHERENT_S:
                 for dev in running:
-                    if house_w >= self._INCOHERENT_FRACTION * sum(d.level_w for d in running if d.is_on):
+                    if house_w >= fraction * sum(d.level_w for d in running if d.is_on):
                         break
                     dev.force_close()
                     closed.append(dev.spec.device_id)

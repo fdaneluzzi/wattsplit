@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.4 - 2026-12-15
 
+- Fix: ignoring a discovered load in Settings > Repairs did not stick. The item was deleted when it left the inbox and created again a minute later, no longer ignored. An ignored item is now left in the registry (issue #12).
+- Fix: an appliance with no entity could stay "on" for hours when the home was busy but the busy part was metered. The coherence check now takes the power of appliances with their own meter off the whole home before comparing it with what the running inferred appliances claim, and with metered appliances present it expects the run to fit in what is left with less slack (issue #14).
 - Fix: a Home Connect (Bosch, Siemens, Neff) appliance linked through its operation-state sensor never turned on, because that sensor says `run`, not `running` (issue #7). `run` now means on, and `inactive` and `delayedstart` mean off; such a sensor is also picked over the appliance's power switch.
 
 ## 0.5.3 - 2026-11-16
