@@ -349,6 +349,7 @@ from what was declared when left unset):
 | `prior` | Declared level is a hint; refined from observations (steps more than 50 % off the prior are rejected). | state (latent: treated as `known` for now) |
 | `learn` | Nothing declared. State devices learn from toggles; latent devices wait for **discovery**. | state, latent |
 | `pinned` | A learned value the user froze. Never touched again. | state |
+| `variable` | No fixed levels; the declared power is the most the appliance can draw (an induction hob, a multi-stage heater). A rise of at least 3 % of that (100 W minimum) starts it, every later step moves its power while it runs, and a fall back to about zero ends it. It matches weakly, so an appliance whose declared level fits a step always takes it first. | latent (no entity) |
 
 ### Discovery (the inbox)
 

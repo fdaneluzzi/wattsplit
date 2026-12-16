@@ -248,3 +248,32 @@ def test_assigning_a_second_load_adds_a_level_instead_of_replacing_the_first():
 def test_assigning_a_level_it_already_has_does_not_add_it_twice():
     diss = Disaggregator([DeviceSpec("hob", "Hob", power_levels_w=(2200.0,))])
     assert diss.assign_candidate("hob", 2260.0) == (2200.0,)
+
+
+def _hob(*others):
+    specs = [DeviceSpec("hob", "Hob", (7350.0,), power_mode=PowerMode.VARIABLE), *others]
+    return Disaggregator(specs)
+
+
+def test_a_variable_appliance_follows_every_step_and_ends_at_zero():
+    diss = _hob()
+    steps = [(0.0, 356.0), (60.0, 1500.0), (120.0, 2200.0), (300.0, -1200.0), (400.0, -2856.0)]
+    levels = []
+    for ts, delta in steps:
+        assert diss.on_edge(Edge(ts, delta, ts)) == "hob"
+        levels.append(diss.snapshot()["hob"].power_w)
+    assert levels == pytest.approx([356.0, 1856.0, 4056.0, 2856.0, 0.0])
+    assert not diss.snapshot()["hob"].is_on
+
+
+def test_a_variable_appliance_ignores_steps_it_cannot_draw():
+    diss = _hob()
+    assert diss.on_edge(Edge(0.0, 9000.0, 0.0)) is None  # more than its maximum
+    assert diss.on_edge(Edge(10.0, 40.0, 10.0)) is None  # below its smallest step
+    assert diss.on_edge(Edge(20.0, -500.0, 20.0)) is None  # a fall while it is off
+
+
+def test_an_appliance_with_a_fixed_level_wins_over_a_variable_one():
+    kettle = DeviceSpec("kettle", "Kettle", (2000.0,))
+    diss = _hob(kettle)
+    assert diss.on_edge(Edge(0.0, 2000.0, 0.0)) == "kettle"

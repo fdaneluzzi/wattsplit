@@ -72,7 +72,9 @@
       },
       "error": {
         "invalid_power": "Informe números positivos em watts, separados por vírgula.",
-        "levels_required": "Este modo de potência exige um valor de potência."
+        "levels_required": "Este modo de potência exige um valor de potência.",
+        "variable_one_value": "O modo variável precisa de um único valor: o máximo que o aparelho pode consumir.",
+        "variable_without_entity": "O modo variável é para um aparelho sem entidade de liga/desliga."
       },
       "abort": {
         "reconfigure_successful": "Aparelho atualizado."
@@ -121,7 +123,8 @@
         "known": "Conhecida",
         "prior": "Dica (refinada)",
         "learn": "Aprender",
-        "pinned": "Fixada"
+        "pinned": "Fixada",
+        "variable": "Variável (acompanha cada degrau)"
       }
     },
     "repair_action": {

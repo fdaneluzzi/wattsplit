@@ -45,6 +45,8 @@ class LatentDevice:
 
     def match(self, delta_w: float) -> tuple[float, float] | None:
         """Return ``(new_level_w, relative_error)`` if the edge fits, else None."""
+        if self.spec.is_variable:
+            return self._match_variable(delta_w)
         best: tuple[float, float] | None = None
         for new_level in (0.0, *self.spec.power_levels_w):
             if new_level == self.level_w:
@@ -57,6 +59,29 @@ class LatentDevice:
                 best = (new_level, err)
         return best
 
+    # A variable appliance matches any step it can plausibly be, so it must lose to an
+    # appliance whose declared level fits the step (errors there are at most the
+    # tolerance, 0.15 by default).
+    _VARIABLE_ERR = 0.5
+
+    def _match_variable(self, delta_w: float) -> tuple[float, float] | None:
+        """A rise starts it, any step while it runs moves it, and reaching 0 ends it."""
+        spec = self.spec
+        ceiling = spec.max_power_w * (1.0 + spec.tolerance)
+        if abs(delta_w) < spec.min_step_w:
+            return None
+        if not self.is_on:
+            if delta_w > 0 and delta_w <= ceiling:
+                return delta_w, self._VARIABLE_ERR
+            return None
+        new_level = self.level_w + delta_w
+        if new_level <= max(spec.min_step_w, spec.tolerance * self.level_w):
+            # back to about nothing: the run is over (only a fall can end it)
+            return (0.0, self._VARIABLE_ERR) if delta_w < 0 else None
+        if new_level > ceiling:
+            return None
+        return new_level, self._VARIABLE_ERR
+
     def restart_match(self, delta_w: float, ts: float) -> tuple[float, float] | None:
         """``(level_w, relative_error)`` if this rise is the device starting again.
 
@@ -65,7 +90,7 @@ class LatentDevice:
         size of one of its own levels is then most likely its next run, and the
         old run must end here instead of waiting for a fall that never comes.
         """
-        if not self.is_on or delta_w <= 0 or self.since is None:
+        if self.spec.is_variable or not self.is_on or delta_w <= 0 or self.since is None:
             return None
         if ts - self.since < self._MIN_RESTART_AGE_S:
             return None
