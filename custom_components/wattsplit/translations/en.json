@@ -189,6 +189,14 @@
           "description": "Power of the discovered load, in watts."
         }
       }
+    },
+    "start_identification": {
+      "name": "Start identifying",
+      "description": "Say that you are about to switch this appliance on. Keep everything else in the house as it is until you finish, so WattSplit can attribute the change in power to it."
+    },
+    "finish_identification": {
+      "name": "Finish identifying",
+      "description": "Say that you switched the appliance on and off again. WattSplit gives the appliance the power it drew."
     }
   },
   "issues": {

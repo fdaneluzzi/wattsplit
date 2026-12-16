@@ -51,4 +51,5 @@ ISSUE_MIN_COUNT = 3
 ISSUE_MIN_LEVEL_W = 150.0
 CONF_CYCLE_LEVELS = "cycle_levels"  # power steps a device makes by itself while it runs
 CONF_EXPORT_ENERGY = "export_energy"  # one-shot: add estimates to the Energy dashboard
+MAX_CAPTURE_STEPS = 200  # steps kept during an assisted identification
 CANDIDATES_EVERY_S = 60.0  # recompute the discovery inbox at most this often

@@ -361,6 +361,12 @@ a latent device (`assign_candidate`, also available as an action), and from then
 that load is recognised live.
 One-off events never become candidates (default minimum: 2 occurrences).
 
+**Assisted identification** skips the waiting: `start_identification` records every step the
+detector sees until `finish_identification`, and `engine/capture.py` turns them into the
+power the appliance spent most of its time at (the house is assumed quiet meanwhile), which
+is assigned like a candidate. It refuses when nothing changed, when power did not return to
+its start, or when the run was shorter than 20 s.
+
 ## 5. Learning over time
 
 1. **Consensus learning (state devices):** a real house produces about one

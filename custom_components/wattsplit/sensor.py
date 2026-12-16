@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.components import persistent_notification
 from homeassistant.components.sensor import (
     RestoreSensor,
     SensorDeviceClass,
@@ -63,6 +64,12 @@ async def async_setup_entry(
         "assign_candidate",
         {vol.Required("level_w"): vol.All(vol.Coerce(float), vol.Range(min=50))},
         "async_assign_candidate",
+    )
+    platform.async_register_entity_service(
+        "start_identification", {}, "async_start_identification"
+    )
+    platform.async_register_entity_service(
+        "finish_identification", {}, "async_finish_identification"
     )
 
 
@@ -304,6 +311,19 @@ class AppliancePowerSensor(ApplianceEntity, SensorEntity):
 
     async def async_assign_candidate(self, level_w: float) -> None:
         self.coordinator.assign_candidate(self.device_id, level_w)
+
+    async def async_start_identification(self) -> None:
+        self.coordinator.start_capture(self.device_id)
+
+    async def async_finish_identification(self) -> None:
+        level_w = self.coordinator.finish_capture(self.device_id)
+        persistent_notification.async_create(
+            self.hass,
+            f"{self.coordinator.config_entry.subentries[self.device_id].title}: "
+            f"{level_w:.0f} W.",
+            title="WattSplit",
+            notification_id=f"wattsplit_identified_{self.device_id}",
+        )
 
 
 class ApplianceEnergySensor(_EnergyMixin, ApplianceEntity):

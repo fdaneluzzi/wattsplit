@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Assisted identification (issue #10): two new actions on an appliance without an entity, `wattsplit.start_identification` ("I am turning it on now") and `wattsplit.finish_identification` ("I turned it off"). WattSplit watches the steps in between and gives the appliance the power it spent most of its time at, as if you had answered a Repairs item. It refuses and says why when nothing changed, power did not come back to where it started, or the run was too short to be a level. Suggested by rizsher.
+
 - Nested meters: a metered appliance can now name a **parent appliance** (another appliance with a power sensor that feeds it, such as a metered plug behind which a power strip has metered outlets, or a metered subpanel). The parent's reading already includes its children, so only what is left of it is subtracted from the house signal in addition to the children's own readings; before, the same watts were subtracted twice. Requested on issue #8.
 - Repairs: with more than one measurement channel (for example one sensor per phase), each discovered load now says which phase or circuit it shows up on, with the share of its power on each ("Phase / circuit: Deye L2 (80%), Deye L3 (20%)"). The `Discovered loads` sensor has the same breakdown under `channels`. Suggested by Yoshieka on issue #4.
 - Discovered loads: a load that switches its full power on and off with a short period (an induction hob on a low setting, 1 s on / 1 s off) is now one run per use, not dozens of runs of a few seconds: three or more short pulses that follow each other within 3 minutes become a single run from the first rise to the last fall. First step of issue #5.

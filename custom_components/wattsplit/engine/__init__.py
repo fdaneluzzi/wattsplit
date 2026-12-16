@@ -5,6 +5,7 @@ later published as its own package.
 """
 
 from .baseload import BaseLoad
+from .capture import CaptureError, CaptureResult, analyse_capture
 from .composer import house_power_w
 from .counter import CounterEstimator
 from .debounce import StateDebouncer
@@ -27,6 +28,9 @@ from .timing import RateTracker, Timing, timing_for
 from .validation import Validator
 
 __all__ = [
+    "CaptureError",
+    "CaptureResult",
+    "analyse_capture",
     "Snoozes",
     "BaseLoad",
     "Candidate",

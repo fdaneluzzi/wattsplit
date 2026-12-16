@@ -38,6 +38,12 @@
     },
     "assign_candidate": {
       "service": "mdi:tag-plus"
+    },
+    "start_identification": {
+      "service": "mdi:play-circle-outline"
+    },
+    "finish_identification": {
+      "service": "mdi:stop-circle-outline"
     }
   }
 }
