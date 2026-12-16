@@ -99,3 +99,24 @@ def test_durations_are_written_the_same_in_every_language():
     assert format_duration(5_100) == "85 min"
     assert format_duration(5_400) == "1 h 30 min"
     assert format_duration(8_040) == "2 h 14 min"
+
+
+def test_a_discovered_load_reports_the_phases_it_shows_up_on():
+    disc = Discoverer()
+    for k in range(3):
+        t = k * 3600.0
+        disc.add(Edge(t, 1500.0, t, (("l2", 1200.0), ("l3", 300.0))))
+        disc.add(Edge(t + 600.0, -1500.0, t + 600.0, (("l2", -1200.0), ("l3", -300.0))))
+    (candidate,) = disc.candidates()
+    assert [c for c, _ in candidate.channels] == ["l2", "l3"]
+    assert candidate.channels[0][1] == pytest.approx(0.8)
+
+
+def test_a_discovered_load_without_a_breakdown_has_no_phases():
+    disc = Discoverer()
+    for k in range(3):
+        t = k * 3600.0
+        disc.add(Edge(t, 1500.0, t))
+        disc.add(Edge(t + 600.0, -1500.0, t + 600.0))
+    (candidate,) = disc.candidates()
+    assert candidate.channels == ()

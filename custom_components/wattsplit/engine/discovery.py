@@ -35,6 +35,9 @@ class Candidate:
     recent: tuple[tuple[float, float, float], ...] = ()
     hour_counts: tuple[int, ...] = ()  # occurrences starting in each local hour (24)
     duration_counts: tuple[int, ...] = ()  # runs per DURATION_EDGES_S bucket (6)
+    # where the load shows up: (channel, share of its power), biggest first; empty
+    # when the steps carry no per-channel breakdown
+    channels: tuple[tuple[str, float], ...] = ()
     # share of the runs that overlap another run of the same group: one appliance
     # cannot be on twice at once, so these are several sources or a wrong pairing
     overlap_share: float = 0.0
@@ -247,9 +250,23 @@ class Discoverer:
                     ),
                     duration_counts=self._duration_counts(durations),
                     overlap_share=self._overlap_share(group),
+                    channels=self._channel_shares(group),
                 )
             )
         return sorted(out, key=lambda c: c.count, reverse=True)
+
+    @staticmethod
+    def _channel_shares(group: list[_Pair], min_share: float = 0.05) -> tuple[tuple[str, float], ...]:
+        """Share of the group's power on each channel (phase), biggest first."""
+        totals: dict[str, float] = {}
+        for pair in group:
+            for channel, part in pair.rise.parts:
+                totals[channel] = totals.get(channel, 0.0) + abs(part)
+        whole = sum(totals.values())
+        if whole <= 0:
+            return ()
+        shares = ((c, v / whole) for c, v in totals.items())
+        return tuple(sorted(((c, s) for c, s in shares if s >= min_share), key=lambda x: -x[1]))
 
     def consume(self, level_w: float) -> None:
         """Drop the edges of every pair near ``level_w`` (after assignment)."""

@@ -617,6 +617,23 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             )
         return "\n".join(lines)
 
+    def channel_line(self, candidate: Candidate) -> str:
+        """Which phase / circuit a discovered load shows up on, as a line to prepend.
+
+        Empty with a single detection channel (nothing to tell apart) or when the
+        steps have no per-channel breakdown.
+        """
+        plan = self._plan
+        if plan is None or len(plan.detect) < 2 or not candidate.channels:
+            return ""
+        parts = []
+        for channel, share in candidate.channels:
+            state = self.hass.states.get(channel)
+            name = (state.name if state else None) or channel
+            parts.append(f"{name} ({share * 100:.0f}%)" if len(candidate.channels) > 1 else name)
+        label = "Fase / circuito" if self.hass.config.language.startswith("pt") else "Phase / circuit"
+        return f"{label}: {', '.join(parts)}\n\n"
+
     def _cross_checks(self) -> dict[str, Any]:
         """Whole-house channels versus the appliance's own energy counter."""
         subentries = self.config_entry.subentries
@@ -758,6 +775,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         for issue_id, c in wanted.items():
             likely = titles.get(c.likely_device) if c.likely_device else None
             recent = self.occurrence_lines(c)
+            channels = self.channel_line(c)
             key = "discovered_load" + ("" if c.concentrated else "_spread") + ("_likely" if likely else "")
             ir.async_create_issue(
                 self.hass,
@@ -776,6 +794,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                     "likely": likely or "",
                     "share": f"{c.share_on * 100:.0f}",
                     "recent": recent,
+                    "channels": channels,
                 },
                 data={
                     "level_w": round(c.level_w),
@@ -789,6 +808,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                     "likely": likely or "",
                     "share": round(c.share_on * 100),
                     "recent": recent,
+                    "channels": channels,
                 },
             )
         self._issue_ids = set(wanted) | {

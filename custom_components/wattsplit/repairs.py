@@ -27,7 +27,7 @@ class DiscoveredLoadFlow(RepairsFlow):
         self._duration_s = float(data.get("duration_s") or 0)
         self._placeholders = {
             key: str(data.get(key, ""))
-            for key in ("level_w", "count", "days", "hours", "minutes", "hour", "likely", "share", "recent")
+            for key in ("level_w", "count", "days", "hours", "minutes", "hour", "likely", "share", "recent", "channels")
         }
         self._placeholders["level"] = self._placeholders["level_w"]
 

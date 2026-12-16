@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Repairs: with more than one measurement channel (for example one sensor per phase), each discovered load now says which phase or circuit it shows up on, with the share of its power on each ("Phase / circuit: Deye L2 (80%), Deye L3 (20%)"). The `Discovered loads` sensor has the same breakdown under `channels`. Suggested by Yoshieka on issue #4.
+
 ## 0.5.4 - 2026-12-15
 
 - Fix: ignoring a discovered load in Settings > Repairs did not stick. The item was deleted when it left the inbox and created again a minute later, no longer ignored. An ignored item is now left in the registry (issue #12).
