@@ -42,6 +42,7 @@ from .const import (
     ISSUE_MIN_COUNT,
     ISSUE_MIN_LEVEL_W,
     LOG_RETENTION_DAYS,
+    MAX_CAPTURE_STEPS,
     MAX_ENERGY_STEP_S,
     MAX_ISSUES,
     NOISE_K,
@@ -52,6 +53,7 @@ from .const import (
 from .engine import (
     BaseLoad,
     Candidate,
+    CaptureError,
     Disaggregator,
     EdgeLog,
     Estimate,
@@ -64,6 +66,7 @@ from .engine import (
     StateDebouncer,
     Timing,
     Validator,
+    analyse_capture,
     channel_values,
     choose_plan,
     consumption_w,
@@ -171,6 +174,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._house_good: float | None = None
 
         self._plan: Plan | None = None
+        # assisted identification: (device id, start ts, steps seen since) or None
+        self._capture: tuple[str, float, list[tuple[float, float]]] | None = None
         self._chan_timing: dict[str, Timing] = {}
         self.detector = MultiChannelDetector(["total"], dt_s=interval)
         self.evidence_detector: MultiChannelDetector | None = None
@@ -571,6 +576,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 validator.on_sample(now, {**unsubtracted, **evidence}, truth)
 
         edge = self.detector.update(now, readings)
+        if edge is not None and self._capture is not None and len(self._capture[2]) < MAX_CAPTURE_STEPS:
+            self._capture[2].append((edge.ts, edge.delta_w))
         if edge is not None:
             device_id = self.diss.on_edge(edge)
             if device_id is None:
@@ -840,6 +847,37 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             and self.specs[sid].is_latent
             and not self.specs[sid].is_variable  # it follows every step; levels would turn it into a fixed one
         ]
+
+    # -- assisted identification ("I am turning it on now") --------------------------
+
+    def start_capture(self, device_id: str) -> None:
+        """Start watching the house: what changes until ``finish_capture`` is this appliance."""
+        spec = self.specs.get(device_id)
+        if spec is None or not spec.is_latent or spec.is_variable:
+            raise ServiceValidationError(
+                "Assisted identification is for appliances without an entity and with fixed power"
+            )
+        running = self._capture
+        if running is not None and running[0] != device_id and time.time() - running[1] < 7200:
+            raise ServiceValidationError("Another identification is already running")
+        # starting again for the same appliance (or after two hours) begins afresh
+        self._capture = (device_id, time.time(), [])
+
+    def cancel_capture(self) -> None:
+        self._capture = None
+
+    def finish_capture(self, device_id: str) -> float:
+        """Stop watching, give the appliance the power it drew, and return that power."""
+        if self._capture is None or self._capture[0] != device_id:
+            raise ServiceValidationError("No identification is running for this appliance")
+        _, started, steps = self._capture
+        self._capture = None
+        try:
+            result = analyse_capture(steps, started, time.time())
+        except CaptureError as err:
+            raise ServiceValidationError(f"Could not identify it: {err}. Try again.") from err
+        self.assign_candidate(device_id, round(result.level_w))
+        return result.level_w
 
     def confirm_cycle_level(self, device_id: str, level_w: float) -> None:
         """The user says: steps of this size are this device's own, while it runs."""

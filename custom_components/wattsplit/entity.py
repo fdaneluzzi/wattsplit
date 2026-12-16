@@ -23,6 +23,12 @@ class _ActionStubs:
     async def async_assign_candidate(self, level_w: float) -> None:
         raise ServiceValidationError("This entity does not support candidates")
 
+    async def async_start_identification(self) -> None:
+        raise ServiceValidationError("This entity does not support identification")
+
+    async def async_finish_identification(self) -> None:
+        raise ServiceValidationError("This entity does not support identification")
+
 
 class GlobalEntity(_ActionStubs, CoordinatorEntity[WattSplitCoordinator]):
     """Whole-house entities, grouped under one WattSplit device."""

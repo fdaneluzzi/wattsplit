@@ -189,6 +189,14 @@
           "description": "Potência da carga descoberta, em watts."
         }
       }
+    },
+    "start_identification": {
+      "name": "Começar a identificar",
+      "description": "Avise que vai ligar este aparelho agora. Mantenha o resto da casa como está até terminar, para o WattSplit atribuir a mudança de potência a ele."
+    },
+    "finish_identification": {
+      "name": "Terminar a identificação",
+      "description": "Avise que ligou e desligou o aparelho. O WattSplit dá ao aparelho a potência que ele consumiu."
     }
   },
   "issues": {

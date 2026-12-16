@@ -19,3 +19,15 @@ assign_candidate:
           max: 20000
           unit_of_measurement: W
           mode: box
+
+start_identification:
+  target:
+    entity:
+      integration: wattsplit
+      domain: sensor
+
+finish_identification:
+  target:
+    entity:
+      integration: wattsplit
+      domain: sensor
