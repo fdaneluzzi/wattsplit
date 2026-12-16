@@ -26,6 +26,7 @@ CONF_EVIDENCE = "evidence"  # extra sensors judged per appliance, never searched
 CONF_STATE_ENTITY = "state_entity"
 CONF_ENERGY_ENTITY = "energy_entity"  # the appliance's own cumulative energy counter
 CONF_POWER_ENTITY = "power_entity"
+CONF_PARENT = "parent_appliance"  # a metered appliance whose own reading includes this one
 CONF_POWER_MODE = "power_mode"
 CONF_POWER_LEVELS = "power_levels"
 

@@ -99,3 +99,25 @@ def test_channel_values_skip_unavailable_channels_and_correct_signs():
     plan = choose_plan(src, periods(g=15, s=15))
     assert plan.kind == "composed"
     assert channel_values(plan, src, reader(g=-200.0, s=900.0)) == {"composed": 700.0}
+
+
+def test_nested_meters_are_counted_once():
+    from engine import metered_total
+
+    # a metered plug (100 W) feeding a strip with two metered outlets (30 W + 20 W)
+    values = {"plug": 100.0, "a": 30.0, "b": 20.0, "lamp": 10.0}
+    parents = {"a": "plug", "b": "plug"}
+    assert metered_total(values, parents) == 110.0
+    assert metered_total(values, {}) == 160.0  # without a parent, the old double count
+
+
+def test_a_parent_that_lags_its_children_does_not_go_negative():
+    from engine import metered_total
+
+    assert metered_total({"plug": 40.0, "a": 30.0, "b": 20.0}, {"a": "plug", "b": "plug"}) == 50.0
+
+
+def test_a_parent_that_is_not_reading_leaves_the_children_counted():
+    from engine import metered_total
+
+    assert metered_total({"a": 30.0}, {"a": "plug"}) == 30.0

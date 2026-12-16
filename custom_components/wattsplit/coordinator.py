@@ -30,6 +30,7 @@ from .const import (
     CONF_MIN_STEP,
     CONF_POWER_ENTITY,
     CONF_POWER_LEVELS,
+    CONF_PARENT,
     CONF_POWER_MODE,
     CONF_SAMPLE_INTERVAL,
     CONF_STATE_ENTITY,
@@ -66,6 +67,7 @@ from .engine import (
     channel_values,
     choose_plan,
     consumption_w,
+    metered_total,
     replay,
     timing_for,
 )
@@ -124,6 +126,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         }
         self._state_entities: dict[str, list[str]] = {}  # entity_id -> device ids
         self._measured: dict[str, str] = {}  # device id -> power entity
+        self._parent: dict[str, str] = {}  # metered device id -> metered device that includes it
         for sub in entry.subentries.values():
             if state_entity := sub.data.get(CONF_STATE_ENTITY):
                 if not sub.data.get(CONF_POWER_ENTITY):
@@ -132,6 +135,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                     )
             if power_entity := sub.data.get(CONF_POWER_ENTITY):
                 self._measured[sub.subentry_id] = power_entity
+                if parent := sub.data.get(CONF_PARENT):
+                    self._parent[sub.subentry_id] = parent
 
         # An appliance with both an on/off entity and a power sensor is ground
         # truth: the engine is scored on it as if the power sensor did not exist.
@@ -280,12 +285,20 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         return power_w(state)
 
     def _read_measured_w(self, now: float) -> float:
-        total = 0.0
-        for entity_id in self._measured.values():
+        """What the metered appliances draw, each watt counted once.
+
+        A metered appliance can sit inside another one (a metered plug feeding a
+        power strip with metered outlets, issue #8). The parent's reading already
+        contains its children, so only what is left of it, after the children are
+        taken off, is added to the children's own readings (the sum is the parent's
+        reading, or the children's when they add up to more).
+        """
+        values: dict[str, float] = {}
+        for device_id, entity_id in self._measured.items():
             value = self._read(entity_id, now)
             if value is not None and value > 0:
-                total += value
-        return total
+                values[device_id] = value
+        return metered_total(values, self._parent)
 
     # -- timing ---------------------------------------------------------------------
 

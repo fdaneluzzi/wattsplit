@@ -45,14 +45,16 @@
             "power_entity": "Power sensor",
             "power_mode": "Power mode",
             "power_levels": "Power (W)",
-            "energy_entity": "Energy counter (optional)"
+            "energy_entity": "Energy counter (optional)",
+            "parent_appliance": "Parent appliance (optional)"
           },
           "data_description": {
             "state_entity": "Optional. Lets WattSplit learn the appliance's power from when it switches.",
             "power_entity": "Optional. If the appliance already has a power sensor, WattSplit only uses it to subtract it from the house signal.",
             "power_mode": "Known: use the power below. Prior: use it as a hint and refine it. Learn: declare nothing. Pinned: a learned value you froze. Variable: no fixed levels; the power is the most it can draw (for example an induction hob).",
             "power_levels": "One value, or several separated by commas (for example 3200, 5500 for a two-stage shower).",
-            "energy_entity": "The appliance's own cumulative energy sensor (Wh or kWh). A clean measurement that WattSplit uses as a starting point and a cross-check: energy between updates divided by the time the appliance was on. It may update only once an hour; that is enough."
+            "energy_entity": "The appliance's own cumulative energy sensor (Wh or kWh). A clean measurement that WattSplit uses as a starting point and a cross-check: energy between updates divided by the time the appliance was on. It may update only once an hour; that is enough.",
+            "parent_appliance": "Only for a metered appliance behind another metered one (the outlets of a power strip behind a metered plug). The parent's reading already includes this appliance, so it is not subtracted twice."
           }
         },
         "reconfigure": {
@@ -63,7 +65,8 @@
             "power_entity": "Power sensor",
             "power_mode": "Power mode",
             "power_levels": "Power (W)",
-            "energy_entity": "Energy counter (optional)"
+            "energy_entity": "Energy counter (optional)",
+            "parent_appliance": "Parent appliance (optional)"
           },
           "data_description": {
             "energy_entity": "The appliance's own cumulative energy sensor (Wh or kWh). A clean measurement that WattSplit uses as a starting point and a cross-check: energy between updates divided by the time the appliance was on. It may update only once an hour; that is enough."
@@ -74,7 +77,10 @@
         "invalid_power": "Enter positive numbers in watts, separated by commas.",
         "levels_required": "This power mode needs a power value.",
         "variable_one_value": "Variable needs a single value: the most the appliance can draw.",
-        "variable_without_entity": "Variable is for an appliance with no on/off entity."
+        "variable_without_entity": "Variable is for an appliance with no on/off entity.",
+        "parent_needs_power": "Nested metering needs a power sensor on this appliance.",
+        "parent_not_metered": "The parent appliance must have a power sensor.",
+        "parent_loop": "The parent appliance cannot be inside this one."
       },
       "abort": {
         "reconfigure_successful": "Appliance updated."

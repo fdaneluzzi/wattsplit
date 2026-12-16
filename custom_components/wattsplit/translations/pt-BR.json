@@ -45,14 +45,16 @@
             "power_entity": "Sensor de potência",
             "power_mode": "Modo de potência",
             "power_levels": "Potência (W)",
-            "energy_entity": "Contador de energia (opcional)"
+            "energy_entity": "Contador de energia (opcional)",
+            "parent_appliance": "Aparelho pai (opcional)"
           },
           "data_description": {
             "state_entity": "Opcional. Permite aprender a potência do aparelho a partir de quando ele liga e desliga.",
             "power_entity": "Opcional. Se o aparelho já tem sensor de potência, o WattSplit só o usa para descontar do sinal da casa.",
             "power_mode": "Conhecida: usa a potência abaixo. Dica: usa como ponto de partida e refina. Aprender: nada declarado. Fixada: um valor aprendido que você congelou.",
             "power_levels": "Um valor, ou vários separados por vírgula (ex.: 3200, 5500 para um chuveiro de duas temperaturas).",
-            "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta."
+            "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta.",
+            "parent_appliance": "Só para um aparelho medido atrás de outro aparelho medido (as tomadas de uma régua atrás de uma tomada medida). A leitura do pai já inclui este aparelho, então ele não é subtraído duas vezes."
           }
         },
         "reconfigure": {
@@ -63,7 +65,8 @@
             "power_entity": "Sensor de potência",
             "power_mode": "Modo de potência",
             "power_levels": "Potência (W)",
-            "energy_entity": "Contador de energia (opcional)"
+            "energy_entity": "Contador de energia (opcional)",
+            "parent_appliance": "Aparelho pai (opcional)"
           },
           "data_description": {
             "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta."
@@ -74,7 +77,10 @@
         "invalid_power": "Informe números positivos em watts, separados por vírgula.",
         "levels_required": "Este modo de potência exige um valor de potência.",
         "variable_one_value": "O modo variável precisa de um único valor: o máximo que o aparelho pode consumir.",
-        "variable_without_entity": "O modo variável é para um aparelho sem entidade de liga/desliga."
+        "variable_without_entity": "O modo variável é para um aparelho sem entidade de liga/desliga.",
+        "parent_needs_power": "A medição aninhada exige um sensor de potência neste aparelho.",
+        "parent_not_metered": "O aparelho pai precisa ter um sensor de potência.",
+        "parent_loop": "O aparelho pai não pode estar dentro deste."
       },
       "abort": {
         "reconfigure_successful": "Aparelho atualizado."

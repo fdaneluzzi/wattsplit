@@ -30,6 +30,7 @@ from .const import (
     CONF_MIN_STEP,
     CONF_POWER_ENTITY,
     CONF_POWER_LEVELS,
+    CONF_PARENT,
     CONF_POWER_MODE,
     CONF_SAMPLE_INTERVAL,
     CONF_STATE_ENTITY,
@@ -219,6 +220,8 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             errors, data = self._validate(user_input)
+            if (error := self._parent_error(data)) and not errors:
+                errors[CONF_PARENT] = error
             if not errors:
                 name = user_input["name"].strip()
                 if step_id == "reconfigure":
@@ -247,6 +250,7 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
                     )
                 ),
                 vol.Optional(CONF_POWER_LEVELS): selector.TextSelector(),
+                **self._parent_field(),
             }
         )
         return self.async_show_form(
@@ -254,6 +258,47 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
         )
+
+    def _metered_others(self) -> dict[str, str]:
+        """Appliances with a power sensor, other than this one: id -> name."""
+        own = self._get_reconfigure_subentry().subentry_id if self.source == "reconfigure" else None
+        return {
+            sub.subentry_id: sub.title
+            for sub in self._get_entry().subentries.values()
+            if sub.data.get(CONF_POWER_ENTITY) and sub.subentry_id != own
+        }
+
+    def _parent_field(self) -> dict:
+        others = self._metered_others()
+        if not others:
+            return {}
+        return {
+            vol.Optional(CONF_PARENT): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[{"value": k, "label": v} for k, v in others.items()],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            )
+        }
+
+    def _parent_error(self, data: dict[str, Any]) -> str | None:
+        parent = data.get(CONF_PARENT)
+        if not parent:
+            return None
+        if not data.get(CONF_POWER_ENTITY):
+            return "parent_needs_power"
+        if parent not in self._metered_others():
+            return "parent_not_metered"
+        own = self._get_reconfigure_subentry().subentry_id if self.source == "reconfigure" else None
+        subentries = self._get_entry().subentries
+        seen = set()
+        while parent and parent not in seen:  # a parent's own parent must not lead back here
+            if parent == own:
+                return "parent_loop"
+            seen.add(parent)
+            sub = subentries.get(parent)
+            parent = sub.data.get(CONF_PARENT) if sub else None
+        return None
 
     @staticmethod
     def _validate(user_input: dict[str, Any]) -> tuple[dict[str, str], dict[str, Any]]:

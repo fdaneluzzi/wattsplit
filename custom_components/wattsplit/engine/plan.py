@@ -168,3 +168,19 @@ def channel_values(plan: Plan, sources: Sources, read: Reader) -> dict[str, floa
             ]
             out[channel] = sum(signed)
     return out
+
+
+def metered_total(values: dict[str, float], parents: dict[str, str]) -> float:
+    """Total of the metered appliances' readings, each watt counted once.
+
+    ``parents`` maps an appliance to the metered appliance that feeds it. A parent's
+    reading already contains its children, so only what is left of it after the
+    children are taken off is added; a parent that reads less than its children
+    (a slower sensor) contributes nothing, and the children's sum stands.
+    """
+    inside: dict[str, float] = {}
+    for device_id, value in values.items():
+        parent = parents.get(device_id)
+        if parent in values:
+            inside[parent] = inside.get(parent, 0.0) + value
+    return sum(max(0.0, value - inside.get(device_id, 0.0)) for device_id, value in values.items())
