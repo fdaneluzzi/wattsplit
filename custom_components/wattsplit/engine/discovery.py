@@ -196,7 +196,57 @@ class Discoverer:
         same (a pump, a washer's heater, a compressor), and a rise whose true fall
         was lost got paired with someone else's fall, inventing runs of hours.
         """
-        return [g for cluster in self._clusters() for g in self._split(cluster)]
+        return [
+            g for cluster in self._clusters() for g in self._split(self._collapse_trains(cluster))
+        ]
+
+    # A pulse train is a load that switches its full power on and off at a short,
+    # fixed period (an induction hob on a low setting, a heater held by a
+    # thermostat): dozens of runs of seconds that are really one use of the appliance.
+    _TRAIN_MIN_PULSES = 3
+    _TRAIN_MAX_PULSE_S = 120.0  # a pulse is shorter than this
+    _TRAIN_MAX_GAP_S = 180.0  # and the next one starts within this of its end
+
+    def _collapse_trains(self, cluster: list[_Pair]) -> list[_Pair]:
+        """Merge runs of about equal power that follow each other closely into one run.
+
+        A chain of at least three pulses, each short and each starting soon after
+        the previous one ended, becomes a single run from the first rise to the last
+        fall. Anything else is left as it was.
+        """
+        pulses = sorted(
+            (p for p in cluster if p.duration_s <= self._TRAIN_MAX_PULSE_S),
+            key=lambda p: p.start_ts,
+        )
+        if len(pulses) < self._TRAIN_MIN_PULSES:
+            return cluster
+        chains: list[list[_Pair]] = []
+        for pair in pulses:
+            if chains:
+                last = chains[-1][-1]
+                if 0 <= pair.start_ts - (last.start_ts + last.duration_s) <= self._TRAIN_MAX_GAP_S:
+                    chains[-1].append(pair)
+                    continue
+            chains.append([pair])
+        merged_ids: set[int] = set()
+        trains: list[_Pair] = []
+        for chain in chains:
+            if len(chain) < self._TRAIN_MIN_PULSES:
+                continue
+            merged_ids.update(id(p) for p in chain)
+            first, last = chain[0], chain[-1]
+            trains.append(
+                _Pair(
+                    median(p.level_w for p in chain),
+                    first.start_ts,
+                    last.start_ts + last.duration_s - first.start_ts,
+                    first.rise,
+                    last.fall,
+                )
+            )
+        if not trains:
+            return cluster
+        return [p for p in cluster if id(p) not in merged_ids] + trains
 
     @staticmethod
     def _percentile(values: list[float], q: float) -> float:

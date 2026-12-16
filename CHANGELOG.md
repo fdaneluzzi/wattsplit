@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Repairs: with more than one measurement channel (for example one sensor per phase), each discovered load now says which phase or circuit it shows up on, with the share of its power on each ("Phase / circuit: Deye L2 (80%), Deye L3 (20%)"). The `Discovered loads` sensor has the same breakdown under `channels`. Suggested by Yoshieka on issue #4.
+- Discovered loads: a load that switches its full power on and off with a short period (an induction hob on a low setting, 1 s on / 1 s off) is now one run per use, not dozens of runs of a few seconds: three or more short pulses that follow each other within 3 minutes become a single run from the first rise to the last fall. First step of issue #5.
 
 ## 0.5.4 - 2026-12-15
 
