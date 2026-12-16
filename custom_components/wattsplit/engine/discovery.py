@@ -35,6 +35,9 @@ class Candidate:
     recent: tuple[tuple[float, float, float], ...] = ()
     hour_counts: tuple[int, ...] = ()  # occurrences starting in each local hour (24)
     duration_counts: tuple[int, ...] = ()  # runs per DURATION_EDGES_S bucket (6)
+    # where the load shows up: (channel, share of its power), biggest first; empty
+    # when the steps carry no per-channel breakdown
+    channels: tuple[tuple[str, float], ...] = ()
     # share of the runs that overlap another run of the same group: one appliance
     # cannot be on twice at once, so these are several sources or a wrong pairing
     overlap_share: float = 0.0
@@ -193,7 +196,57 @@ class Discoverer:
         same (a pump, a washer's heater, a compressor), and a rise whose true fall
         was lost got paired with someone else's fall, inventing runs of hours.
         """
-        return [g for cluster in self._clusters() for g in self._split(cluster)]
+        return [
+            g for cluster in self._clusters() for g in self._split(self._collapse_trains(cluster))
+        ]
+
+    # A pulse train is a load that switches its full power on and off at a short,
+    # fixed period (an induction hob on a low setting, a heater held by a
+    # thermostat): dozens of runs of seconds that are really one use of the appliance.
+    _TRAIN_MIN_PULSES = 3
+    _TRAIN_MAX_PULSE_S = 120.0  # a pulse is shorter than this
+    _TRAIN_MAX_GAP_S = 180.0  # and the next one starts within this of its end
+
+    def _collapse_trains(self, cluster: list[_Pair]) -> list[_Pair]:
+        """Merge runs of about equal power that follow each other closely into one run.
+
+        A chain of at least three pulses, each short and each starting soon after
+        the previous one ended, becomes a single run from the first rise to the last
+        fall. Anything else is left as it was.
+        """
+        pulses = sorted(
+            (p for p in cluster if p.duration_s <= self._TRAIN_MAX_PULSE_S),
+            key=lambda p: p.start_ts,
+        )
+        if len(pulses) < self._TRAIN_MIN_PULSES:
+            return cluster
+        chains: list[list[_Pair]] = []
+        for pair in pulses:
+            if chains:
+                last = chains[-1][-1]
+                if 0 <= pair.start_ts - (last.start_ts + last.duration_s) <= self._TRAIN_MAX_GAP_S:
+                    chains[-1].append(pair)
+                    continue
+            chains.append([pair])
+        merged_ids: set[int] = set()
+        trains: list[_Pair] = []
+        for chain in chains:
+            if len(chain) < self._TRAIN_MIN_PULSES:
+                continue
+            merged_ids.update(id(p) for p in chain)
+            first, last = chain[0], chain[-1]
+            trains.append(
+                _Pair(
+                    median(p.level_w for p in chain),
+                    first.start_ts,
+                    last.start_ts + last.duration_s - first.start_ts,
+                    first.rise,
+                    last.fall,
+                )
+            )
+        if not trains:
+            return cluster
+        return [p for p in cluster if id(p) not in merged_ids] + trains
 
     @staticmethod
     def _percentile(values: list[float], q: float) -> float:
@@ -247,9 +300,23 @@ class Discoverer:
                     ),
                     duration_counts=self._duration_counts(durations),
                     overlap_share=self._overlap_share(group),
+                    channels=self._channel_shares(group),
                 )
             )
         return sorted(out, key=lambda c: c.count, reverse=True)
+
+    @staticmethod
+    def _channel_shares(group: list[_Pair], min_share: float = 0.05) -> tuple[tuple[str, float], ...]:
+        """Share of the group's power on each channel (phase), biggest first."""
+        totals: dict[str, float] = {}
+        for pair in group:
+            for channel, part in pair.rise.parts:
+                totals[channel] = totals.get(channel, 0.0) + abs(part)
+        whole = sum(totals.values())
+        if whole <= 0:
+            return ()
+        shares = ((c, v / whole) for c, v in totals.items())
+        return tuple(sorted(((c, s) for c, s in shares if s >= min_share), key=lambda x: -x[1]))
 
     def consume(self, level_w: float) -> None:
         """Drop the edges of every pair near ``level_w`` (after assignment)."""

@@ -50,7 +50,7 @@
           "data_description": {
             "state_entity": "Optional. Lets WattSplit learn the appliance's power from when it switches.",
             "power_entity": "Optional. If the appliance already has a power sensor, WattSplit only uses it to subtract it from the house signal.",
-            "power_mode": "Known: use the power below. Prior: use it as a hint and refine it. Learn: declare nothing. Pinned: a learned value you froze.",
+            "power_mode": "Known: use the power below. Prior: use it as a hint and refine it. Learn: declare nothing. Pinned: a learned value you froze. Variable: no fixed levels; the power is the most it can draw (for example an induction hob).",
             "power_levels": "One value, or several separated by commas (for example 3200, 5500 for a two-stage shower).",
             "energy_entity": "The appliance's own cumulative energy sensor (Wh or kWh). A clean measurement that WattSplit uses as a starting point and a cross-check: energy between updates divided by the time the appliance was on. It may update only once an hour; that is enough."
           }
@@ -72,7 +72,9 @@
       },
       "error": {
         "invalid_power": "Enter positive numbers in watts, separated by commas.",
-        "levels_required": "This power mode needs a power value."
+        "levels_required": "This power mode needs a power value.",
+        "variable_one_value": "Variable needs a single value: the most the appliance can draw.",
+        "variable_without_entity": "Variable is for an appliance with no on/off entity."
       },
       "abort": {
         "reconfigure_successful": "Appliance updated."
@@ -121,7 +123,8 @@
         "known": "Known",
         "prior": "Prior (hint, refined)",
         "learn": "Learn",
-        "pinned": "Pinned"
+        "pinned": "Pinned",
+        "variable": "Variable (follows every step)"
       }
     },
     "repair_action": {
@@ -189,7 +192,7 @@
         "step": {
           "init": {
             "title": "Recurring load of about {level} W",
-            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, around {hour}h, and none of your appliances explains it. What is it?\n\nMost recent runs (start–end, length, power):\n{recent}",
+            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, around {hour}h, and none of your appliances explains it. What is it?\n\n{channels}Most recent runs (start–end, length, power):\n{recent}",
             "data": {
               "action": "What is it?"
             }
@@ -221,7 +224,7 @@
         "step": {
           "init": {
             "title": "Recurring load of about {level} W",
-            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, around {hour}h. {likely} was on in {share}% of those times, far more often than usual at that time of day. If it is part of {likely} (for example its compressor cycling), WattSplit will count it as its own while it runs. What is it?\n\nMost recent runs (start–end, length, power):\n{recent}",
+            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, around {hour}h. {likely} was on in {share}% of those times, far more often than usual at that time of day. If it is part of {likely} (for example its compressor cycling), WattSplit will count it as its own while it runs. What is it?\n\n{channels}Most recent runs (start–end, length, power):\n{recent}",
             "data": {
               "action": "What is it?"
             }
@@ -253,7 +256,7 @@
         "step": {
           "init": {
             "title": "Recurring load of about {level} W",
-            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, at {hours} different hours of the day, and none of your appliances explains it. What is it?\n\nMost recent runs (start–end, length, power):\n{recent}",
+            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, at {hours} different hours of the day, and none of your appliances explains it. What is it?\n\n{channels}Most recent runs (start–end, length, power):\n{recent}",
             "data": {
               "action": "What is it?"
             }
@@ -285,7 +288,7 @@
         "step": {
           "init": {
             "title": "Recurring load of about {level} W",
-            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, at {hours} different hours of the day. {likely} was on in {share}% of those times, far more often than usual at that time of day. If it is part of {likely} (for example its compressor cycling), WattSplit will count it as its own while it runs. What is it?\n\nMost recent runs (start–end, length, power):\n{recent}",
+            "description": "WattSplit saw a load of about {level} W switch on {count} times over {days} days, about {minutes} minutes each, at {hours} different hours of the day. {likely} was on in {share}% of those times, far more often than usual at that time of day. If it is part of {likely} (for example its compressor cycling), WattSplit will count it as its own while it runs. What is it?\n\n{channels}Most recent runs (start–end, length, power):\n{recent}",
             "data": {
               "action": "What is it?"
             }

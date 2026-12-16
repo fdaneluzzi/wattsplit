@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Repairs: with more than one measurement channel (for example one sensor per phase), each discovered load now says which phase or circuit it shows up on, with the share of its power on each ("Phase / circuit: Deye L2 (80%), Deye L3 (20%)"). The `Discovered loads` sensor has the same breakdown under `channels`. Suggested by Yoshieka on issue #4.
+- Discovered loads: a load that switches its full power on and off with a short period (an induction hob on a low setting, 1 s on / 1 s off) is now one run per use, not dozens of runs of a few seconds: three or more short pulses that follow each other within 3 minutes become a single run from the first rise to the last fall. First step of issue #5.
+- New power mode `variable` for appliances without an on/off entity and without fixed power levels (an induction hob, a multi-stage heater, a dryer's cooling phase): you declare the most the appliance can draw, and it follows every step between a rise that starts it and the fall back to zero that ends it. An appliance with a fixed level that fits a step still takes it first (issue #5).
+
 ## 0.5.4 - 2026-12-15
 
 - Fix: ignoring a discovered load in Settings > Repairs did not stick. The item was deleted when it left the inbox and created again a minute later, no longer ignored. An ignored item is now left in the registry (issue #12).

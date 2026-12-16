@@ -13,6 +13,9 @@ class PowerMode(StrEnum):
     PRIOR = "prior"  # declared level is a hint, refined from observations
     LEARN = "learn"  # nothing declared; learn it (state) or discover it (latent)
     PINNED = "pinned"  # a learned value the user froze; never touched again
+    # no fixed levels: the declared power is only the most it can draw, and the
+    # appliance follows every step while it runs (an induction hob, a multi-stage heater)
+    VARIABLE = "variable"
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +82,20 @@ class DeviceSpec:
     # Power levels at which this device's compressor/heater cycles while it is on,
     # confirmed by the user. Steps of this size are its own while it runs.
     cycle_levels_w: tuple[float, ...] = ()
+
+    @property
+    def is_variable(self) -> bool:
+        return self.power_mode is PowerMode.VARIABLE and bool(self.power_levels_w)
+
+    @property
+    def max_power_w(self) -> float:
+        """The most a ``variable`` appliance can draw (its declared power)."""
+        return max(self.power_levels_w, default=0.0)
+
+    @property
+    def min_step_w(self) -> float:
+        """The smallest step that can start or change a ``variable`` appliance."""
+        return max(0.03 * self.max_power_w, 100.0)
 
     @property
     def is_latent(self) -> bool:

@@ -99,3 +99,51 @@ def test_durations_are_written_the_same_in_every_language():
     assert format_duration(5_100) == "85 min"
     assert format_duration(5_400) == "1 h 30 min"
     assert format_duration(8_040) == "2 h 14 min"
+
+
+def test_a_discovered_load_reports_the_phases_it_shows_up_on():
+    disc = Discoverer()
+    for k in range(3):
+        t = k * 3600.0
+        disc.add(Edge(t, 1500.0, t, (("l2", 1200.0), ("l3", 300.0))))
+        disc.add(Edge(t + 600.0, -1500.0, t + 600.0, (("l2", -1200.0), ("l3", -300.0))))
+    (candidate,) = disc.candidates()
+    assert [c for c, _ in candidate.channels] == ["l2", "l3"]
+    assert candidate.channels[0][1] == pytest.approx(0.8)
+
+
+def test_a_discovered_load_without_a_breakdown_has_no_phases():
+    disc = Discoverer()
+    for k in range(3):
+        t = k * 3600.0
+        disc.add(Edge(t, 1500.0, t))
+        disc.add(Edge(t + 600.0, -1500.0, t + 600.0))
+    (candidate,) = disc.candidates()
+    assert candidate.channels == ()
+
+def _pulses(disc, start, count, level=356.0, on=1.0, off=1.0):
+    t = start
+    for _ in range(count):
+        disc.add(Edge(t, level, t))
+        disc.add(Edge(t + on, -level, t + on))
+        t += on + off
+
+
+def test_a_train_of_short_pulses_is_one_run_not_dozens():
+    disc = Discoverer()
+    _pulses(disc, 0.0, 120)  # four minutes of 1 s on / 1 s off
+    _pulses(disc, 86400.0, 90)
+    candidates = disc.candidates()
+    assert len(candidates) == 1
+    (hob,) = candidates
+    assert hob.count == 2
+    assert hob.median_duration_s == pytest.approx(180.0, abs=60.0)
+    assert hob.level_w == pytest.approx(356.0)
+
+
+def test_two_short_pulses_are_not_a_train():
+    disc = Discoverer()
+    for day in range(3):
+        _pulses(disc, day * 86400.0, 2)
+    (candidate,) = disc.candidates()
+    assert candidate.count == 6
