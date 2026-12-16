@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Discovered loads: a load that switches its full power on and off with a short period (an induction hob on a low setting, 1 s on / 1 s off) is now one run per use, not dozens of runs of a few seconds: three or more short pulses that follow each other within 3 minutes become a single run from the first rise to the last fall. First step of issue #5.
+
 ## 0.5.4 - 2026-12-15
 
 - Fix: ignoring a discovered load in Settings > Repairs did not stick. The item was deleted when it left the inbox and created again a minute later, no longer ignored. An ignored item is now left in the registry (issue #12).
