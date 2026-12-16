@@ -12,7 +12,14 @@ from .detector import GlitchFilter, MultiChannelDetector, StepDetector
 from .disaggregator import Disaggregator
 from .discovery import Candidate, Discoverer
 from .models import DeviceSpec, Edge, Estimate, PowerMode, Toggle
-from .plan import Plan, Sources, channel_values, choose_plan, consumption_w
+from .plan import (
+    Plan,
+    Sources,
+    channel_values,
+    choose_plan,
+    consumption_w,
+    metered_total,
+)
 from .replay import replay
 from .snooze import Snoozes
 from .store import EdgeLog
@@ -44,6 +51,7 @@ __all__ = [
     "channel_values",
     "choose_plan",
     "consumption_w",
+    "metered_total",
     "house_power_w",
     "replay",
     "timing_for",
