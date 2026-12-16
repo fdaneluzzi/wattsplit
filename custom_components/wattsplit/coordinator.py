@@ -823,7 +823,9 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         return [
             {"value": sid, "label": sub.title}
             for sid, sub in self.config_entry.subentries.items()
-            if self.specs.get(sid) is not None and self.specs[sid].is_latent
+            if self.specs.get(sid) is not None
+            and self.specs[sid].is_latent
+            and not self.specs[sid].is_variable  # it follows every step; levels would turn it into a fixed one
         ]
 
     def confirm_cycle_level(self, device_id: str, level_w: float) -> None:
