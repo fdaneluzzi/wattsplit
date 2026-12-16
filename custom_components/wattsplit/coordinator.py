@@ -857,8 +857,10 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             raise ServiceValidationError(
                 "Assisted identification is for appliances without an entity and with fixed power"
             )
-        if self._capture is not None:
+        running = self._capture
+        if running is not None and running[0] != device_id and time.time() - running[1] < 7200:
             raise ServiceValidationError("Another identification is already running")
+        # starting again for the same appliance (or after two hours) begins afresh
         self._capture = (device_id, time.time(), [])
 
     def cancel_capture(self) -> None:
