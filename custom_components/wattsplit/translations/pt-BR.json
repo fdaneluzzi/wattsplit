@@ -15,7 +15,7 @@
         "data_description": {
           "house_entity": "Um sensor de consumo total já pronto. Se informado, é usado como o valor da casa inteira.",
           "grid_entity": "Potência líquida na ligação com a concessionária: positiva ao importar, negativa ao exportar.",
-          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos.",
+          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos. Não liste aqui tomadas medidoras individuais: adicione-as como aparelhos.",
           "generation_entities": "Qualquer coisa que produza energia para a casa. Serve de evidência de onde um aparelho tira a sua potência, nunca para procurar cargas.",
           "battery_entity": "Positivo quando a bateria alimenta a casa, negativo ao carregar."
         }
@@ -108,7 +108,7 @@
         "data_description": {
           "house_entity": "Um sensor de consumo total já pronto. Se informado, é usado como o valor da casa inteira.",
           "grid_entity": "Potência líquida na ligação com a concessionária: positiva ao importar, negativa ao exportar.",
-          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos.",
+          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos. Não liste aqui tomadas medidoras individuais: adicione-as como aparelhos.",
           "generation_entities": "Qualquer coisa que produza energia para a casa. Serve de evidência de onde um aparelho tira a sua potência, nunca para procurar cargas.",
           "battery_entity": "Positivo quando a bateria alimenta a casa, negativo ao carregar.",
           "evidence": "Sensores que podem carregar parte da potência de um aparelho, como um inversor solar ou uma bateria. Cada um é comparado com o liga/desliga de cada aparelho e só conta se o acompanhar com clareza; a parcela dele é então somada. Eles nunca são usados para procurar cargas, então uma nuvem passando não é confundida com uma. Deixe vazio para usar os sensores de geração e bateria acima quando a detecção usa o sinal da rede.",

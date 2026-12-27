@@ -1,0 +1,332 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Messquellen",
+        "description": "Gib an, womit in deinem Zuhause Energie gemessen wird. Die Sensoren sind danach gruppiert, was sie messen, und du kannst beliebig viele hinzufügen: mehrere Wechselrichter, mehrere Zähler, Sensoren pro Phase. Du brauchst mindestens einen Sensor, der den Verbrauch oder die Netzleistung anzeigt.",
+        "data": {
+          "house_entity": "Sensor für den Hausverbrauch (optional)",
+          "grid_entity": "Netz- / Stromzähler",
+          "load_entities": "Lastsensoren (pro Phase, Stromkreis oder ganzes Haus)",
+          "generation_entities": "Solarwechselrichter / Erzeugung",
+          "battery_entity": "Batteriesensoren",
+          "invert_grid": "Netzzähler melden Einspeisung als positiven Wert"
+        },
+        "data_description": {
+          "house_entity": "Ein bereits vorhandener Sensor für den Gesamtverbrauch. Falls angegeben, wird er als Wert für das ganze Haus verwendet.",
+          "grid_entity": "Nettoleistung am Netzanschluss: positiv bei Netzbezug, negativ bei Einspeisung.",
+          "load_entities": "Leistungsaufnahme einer Phase, eines Stromkreises oder des ganzen Hauses, unabhängig von der Stromquelle. Jeder Sensor wird einzeln beobachtet, sodass an einem ruhigen Stromkreis auch kleine Geräte sichtbar werden. Einzelne Messsteckdosen hier nicht eintragen, sondern als Gerät hinzufügen.",
+          "generation_entities": "Alles, was Strom für das Haus erzeugt. Dient als Hinweis darauf, woher ein Gerät seinen Strom bezieht, und wird nie nach Lasten durchsucht.",
+          "battery_entity": "Positiv, wenn die Batterie das Haus versorgt, negativ beim Laden."
+        }
+      }
+    },
+    "error": {
+      "no_source": "Wähle mindestens einen Hausverbrauchs-, Netz- oder Lastsensor aus."
+    },
+    "abort": {
+      "single_instance_allowed": "WattSplit ist bereits eingerichtet."
+    }
+  },
+  "config_subentries": {
+    "appliance": {
+      "initiate_flow": {
+        "user": "Gerät hinzufügen",
+        "reconfigure": "Gerät neu konfigurieren"
+      },
+      "entry_type": "Gerät",
+      "step": {
+        "user": {
+          "title": "Gerät hinzufügen",
+          "description": "Verknüpfe eine Ein/Aus-Entität, einen Leistungssensor, beides oder nichts davon. Ohne Verknüpfung erkennt WattSplit das Gerät an Leistungssprüngen im Haussignal.",
+          "data": {
+            "name": "Name",
+            "state_entity": "Ein/Aus-Entität",
+            "power_entity": "Leistungssensor",
+            "power_mode": "Leistungsmodus",
+            "power_levels": "Leistung (W)",
+            "energy_entity": "Energiezähler (optional)",
+            "parent_appliance": "Übergeordnetes Gerät (optional)"
+          },
+          "data_description": {
+            "state_entity": "Optional. Damit lernt WattSplit die Leistung des Geräts anhand seiner Schaltvorgänge.",
+            "power_entity": "Optional. Hat das Gerät bereits einen Leistungssensor, nutzt WattSplit ihn nur, um seine Leistung vom Haussignal abzuziehen.",
+            "power_mode": "Bekannt: die unten angegebene Leistung verwenden. Richtwert: sie als Anhaltspunkt nehmen und verfeinern. Lernen: nichts vorgeben. Fixiert: ein gelernter Wert, den du festgeschrieben hast. Variabel: keine festen Stufen; die Leistung ist die maximale Leistungsaufnahme (zum Beispiel bei einem Induktionskochfeld).",
+            "power_levels": "Ein Wert oder mehrere, durch Kommas getrennt (zum Beispiel 3200, 5500 für einen zweistufigen Durchlauferhitzer).",
+            "energy_entity": "Der geräteeigene, fortlaufend zählende Energiesensor (Wh oder kWh). Eine saubere Messung, die WattSplit als Ausgangspunkt und zur Gegenprüfung nutzt: Energie zwischen zwei Aktualisierungen geteilt durch die Einschaltdauer des Geräts. Auch eine Aktualisierung pro Stunde reicht aus.",
+            "parent_appliance": "Nur für ein gemessenes Gerät hinter einem anderen gemessenen Gerät (zum Beispiel die Steckplätze einer Steckdosenleiste hinter einer messenden Steckdose). Der Messwert des übergeordneten Geräts enthält dieses Gerät bereits, daher wird es nicht doppelt abgezogen."
+          }
+        },
+        "reconfigure": {
+          "title": "Gerät neu konfigurieren",
+          "data": {
+            "name": "Name",
+            "state_entity": "Ein/Aus-Entität",
+            "power_entity": "Leistungssensor",
+            "power_mode": "Leistungsmodus",
+            "power_levels": "Leistung (W)",
+            "energy_entity": "Energiezähler (optional)",
+            "parent_appliance": "Übergeordnetes Gerät (optional)"
+          },
+          "data_description": {
+            "energy_entity": "Der geräteeigene, fortlaufend zählende Energiesensor (Wh oder kWh). Eine saubere Messung, die WattSplit als Ausgangspunkt und zur Gegenprüfung nutzt: Energie zwischen zwei Aktualisierungen geteilt durch die Einschaltdauer des Geräts. Auch eine Aktualisierung pro Stunde reicht aus."
+          }
+        }
+      },
+      "error": {
+        "invalid_power": "Gib positive Zahlen in Watt ein, durch Kommas getrennt.",
+        "levels_required": "Dieser Leistungsmodus benötigt einen Leistungswert.",
+        "variable_one_value": "„Variabel“ benötigt genau einen Wert: die maximale Leistungsaufnahme des Geräts.",
+        "variable_without_entity": "„Variabel“ ist für Geräte ohne Ein/Aus-Entität gedacht.",
+        "parent_needs_power": "Für die verschachtelte Messung benötigt dieses Gerät einen Leistungssensor.",
+        "parent_not_metered": "Das übergeordnete Gerät muss einen Leistungssensor haben.",
+        "parent_loop": "Das übergeordnete Gerät darf diesem Gerät nicht selbst untergeordnet sein."
+      },
+      "abort": {
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "WattSplit-Optionen",
+        "description": "Gib an, womit in deinem Zuhause Energie gemessen wird. Die Sensoren sind danach gruppiert, was sie messen, und du kannst beliebig viele hinzufügen: mehrere Wechselrichter, mehrere Zähler, Sensoren pro Phase. Du brauchst mindestens einen Sensor, der den Verbrauch oder die Netzleistung anzeigt.",
+        "data": {
+          "house_entity": "Sensor für den Hausverbrauch (optional)",
+          "grid_entity": "Netz- / Stromzähler",
+          "load_entities": "Lastsensoren (pro Phase, Stromkreis oder ganzes Haus)",
+          "generation_entities": "Solarwechselrichter / Erzeugung",
+          "battery_entity": "Batteriesensoren",
+          "invert_grid": "Netzzähler melden Einspeisung als positiven Wert",
+          "evidence": "Hinweissensoren (optional)",
+          "sample_interval": "Abtastintervall",
+          "min_step_w": "Kleinster erkennbarer Leistungssprung",
+          "import_energy": "Aus dem Energie-Dashboard importieren (einmalig)",
+          "export_energy": "Schätzungen zum Energie-Dashboard hinzufügen (einmalig)"
+        },
+        "data_description": {
+          "house_entity": "Ein bereits vorhandener Sensor für den Gesamtverbrauch. Falls angegeben, wird er als Wert für das ganze Haus verwendet.",
+          "grid_entity": "Nettoleistung am Netzanschluss: positiv bei Netzbezug, negativ bei Einspeisung.",
+          "load_entities": "Leistungsaufnahme einer Phase, eines Stromkreises oder des ganzen Hauses, unabhängig von der Stromquelle. Jeder Sensor wird einzeln beobachtet, sodass an einem ruhigen Stromkreis auch kleine Geräte sichtbar werden. Einzelne Messsteckdosen hier nicht eintragen, sondern als Gerät hinzufügen.",
+          "generation_entities": "Alles, was Strom für das Haus erzeugt. Dient als Hinweis darauf, woher ein Gerät seinen Strom bezieht, und wird nie nach Lasten durchsucht.",
+          "battery_entity": "Positiv, wenn die Batterie das Haus versorgt, negativ beim Laden.",
+          "evidence": "Sensoren, über die ein Teil der Leistung eines Geräts laufen kann, etwa ein Solarwechselrichter oder eine Batterie. Jeder Sensor wird mit den Schaltvorgängen jedes Geräts abgeglichen und zählt nur, wenn er ihnen eindeutig folgt; sein Anteil wird dann addiert. Diese Sensoren werden nie nach Lasten durchsucht, damit eine vorbeiziehende Wolke nicht für eine Last gehalten wird. Lass das Feld leer, um die oben angegebenen Erzeugungs- und Batteriesensoren zu verwenden, wenn die Erkennung auf dem Netzsignal läuft.",
+          "sample_interval": "Wie oft WattSplit die Messwerte abfragt. Über welchen Zeitraum gemittelt wird, ergibt sich automatisch daraus, wie oft jeder Sensor tatsächlich Werte meldet.",
+          "min_step_w": "Eine Untergrenze. Jeder Messkanal hebt sie automatisch so weit an, dass sie über seinem eigenen Rauschen liegt.",
+          "import_energy": "Füllt leere Quellenlisten mit den Leistungssensoren für Netz, Solar und Batterie aus dem Dashboard und legt für jedes dort eingetragene Einzelgerät ein Gerät an (Ein/Aus-Entität und Energiezähler werden anhand desselben Geräts vermutet). Bereits hinzugefügte Geräte bleiben unverändert.",
+          "export_energy": "Fügt die geschätzte Energie von Geräten ohne eigenen Energiezähler (Poolpumpe, Durchlauferhitzer …) als Einzelgeräte zum Energie-Dashboard hinzu, damit sie dort nicht mehr unter „Nicht erfasster Verbrauch“ fallen. Geräte mit eigenem Zähler bleiben unverändert, und es wird nichts entfernt."
+        }
+      }
+    },
+    "error": {
+      "no_source": "Wähle mindestens einen Hausverbrauchs-, Netz- oder Lastsensor aus."
+    }
+  },
+  "selector": {
+    "power_mode": {
+      "options": {
+        "known": "Bekannt",
+        "prior": "Richtwert (Anhaltspunkt, wird verfeinert)",
+        "learn": "Lernen",
+        "pinned": "Fixiert",
+        "variable": "Variabel (folgt jedem Leistungssprung)"
+      }
+    },
+    "repair_action": {
+      "options": {
+        "part_of": "Die Last gehört zum oben vorgeschlagenen Gerät",
+        "assign": "Es ist eines meiner Geräte (eines ohne eigenen Sensor)",
+        "new": "Es ist ein neues Gerät",
+        "skip": "Vorerst überspringen: Ich weiß nicht, was es ist. Beim nächsten Lauf erneut fragen"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "house_power": {
+        "name": "Hausleistung"
+      },
+      "untracked_power": {
+        "name": "Nicht erfasste Leistung"
+      },
+      "untracked_energy": {
+        "name": "Nicht erfasste Energie"
+      },
+      "candidates": {
+        "name": "Entdeckte Lasten"
+      },
+      "estimated_power": {
+        "name": "Geschätzte Leistung"
+      },
+      "estimated_energy": {
+        "name": "Geschätzte Energie"
+      },
+      "accuracy_check": {
+        "name": "Schätzfehler"
+      },
+      "base_load": {
+        "name": "Grundlast"
+      }
+    },
+    "binary_sensor": {
+      "running": {
+        "name": "In Betrieb"
+      }
+    }
+  },
+  "services": {
+    "pin": {
+      "name": "Gelernte Leistung fixieren",
+      "description": "Schreibt die Leistung fest, die WattSplit für dieses Gerät gelernt hat, sodass sie durch weiteres Lernen nicht mehr verändert wird."
+    },
+    "assign_candidate": {
+      "name": "Entdeckte Last zuweisen",
+      "description": "Teilt einem wartenden Gerät mit, welche entdeckte Last zu ihm gehört.",
+      "fields": {
+        "level_w": {
+          "name": "Leistung",
+          "description": "Leistung der entdeckten Last in Watt."
+        }
+      }
+    },
+    "start_identification": {
+      "name": "Identifizierung starten",
+      "description": "Teilt WattSplit mit, dass du dieses Gerät gleich einschaltest. Lass bis zum Abschluss alles andere im Haus unverändert, damit WattSplit die Leistungsänderung diesem Gerät zuordnen kann."
+    },
+    "finish_identification": {
+      "name": "Identifizierung abschließen",
+      "description": "Teilt WattSplit mit, dass du das Gerät ein- und wieder ausgeschaltet hast. WattSplit ordnet dem Gerät die dabei aufgenommene Leistung zu."
+    }
+  },
+  "issues": {
+    "discovered_load": {
+      "title": "Wiederkehrende Last von etwa {level} W gefunden",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Wiederkehrende Last von etwa {level} W",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, meist gegen {hour} Uhr. Keines deiner Geräte erklärt sie. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "data": {
+              "action": "Was ist das?"
+            }
+          },
+          "assign": {
+            "title": "Welches Gerät?",
+            "description": "Wähle das Gerät ohne eigenen Sensor aus, zu dem diese Last gehört.",
+            "data": {
+              "appliance": "Gerät"
+            }
+          },
+          "new": {
+            "title": "Neues Gerät",
+            "description": "Gib dem Gerät einen Namen. WattSplit verfolgt dann, wann es eingeschaltet ist und wie viel Energie es verbraucht.",
+            "data": {
+              "name": "Name"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
+        }
+      }
+    },
+    "discovered_load_likely": {
+      "title": "Wiederkehrende Last von etwa {level} W, gehört wahrscheinlich zu {likely}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Wiederkehrende Last von etwa {level} W",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, meist gegen {hour} Uhr. In {share} % dieser Fälle war {likely} eingeschaltet, deutlich häufiger als sonst zu dieser Tageszeit. Wenn die Last zu {likely} gehört (zum Beispiel ein taktender Kompressor), rechnet WattSplit sie diesem Gerät zu, solange es läuft. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "data": {
+              "action": "Was ist das?"
+            }
+          },
+          "assign": {
+            "title": "Welches Gerät?",
+            "description": "Wähle das Gerät ohne eigenen Sensor aus, zu dem diese Last gehört.",
+            "data": {
+              "appliance": "Gerät"
+            }
+          },
+          "new": {
+            "title": "Neues Gerät",
+            "description": "Gib dem Gerät einen Namen. WattSplit verfolgt dann, wann es eingeschaltet ist und wie viel Energie es verbraucht.",
+            "data": {
+              "name": "Name"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
+        }
+      }
+    },
+    "discovered_load_spread": {
+      "title": "Wiederkehrende Last von etwa {level} W gefunden",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Wiederkehrende Last von etwa {level} W",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, verteilt auf {hours} verschiedene Stunden des Tages. Keines deiner Geräte erklärt sie. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "data": {
+              "action": "Was ist das?"
+            }
+          },
+          "assign": {
+            "title": "Welches Gerät?",
+            "description": "Wähle das Gerät ohne eigenen Sensor aus, zu dem diese Last gehört.",
+            "data": {
+              "appliance": "Gerät"
+            }
+          },
+          "new": {
+            "title": "Neues Gerät",
+            "description": "Gib dem Gerät einen Namen. WattSplit verfolgt dann, wann es eingeschaltet ist und wie viel Energie es verbraucht.",
+            "data": {
+              "name": "Name"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
+        }
+      }
+    },
+    "discovered_load_spread_likely": {
+      "title": "Wiederkehrende Last von etwa {level} W, gehört wahrscheinlich zu {likely}",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Wiederkehrende Last von etwa {level} W",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, verteilt auf {hours} verschiedene Stunden des Tages. In {share} % dieser Fälle war {likely} eingeschaltet, deutlich häufiger als sonst zu dieser Tageszeit. Wenn die Last zu {likely} gehört (zum Beispiel ein taktender Kompressor), rechnet WattSplit sie diesem Gerät zu, solange es läuft. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "data": {
+              "action": "Was ist das?"
+            }
+          },
+          "assign": {
+            "title": "Welches Gerät?",
+            "description": "Wähle das Gerät ohne eigenen Sensor aus, zu dem diese Last gehört.",
+            "data": {
+              "appliance": "Gerät"
+            }
+          },
+          "new": {
+            "title": "Neues Gerät",
+            "description": "Gib dem Gerät einen Namen. WattSplit verfolgt dann, wann es eingeschaltet ist und wie viel Energie es verbraucht.",
+            "data": {
+              "name": "Name"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
+        }
+      }
+    }
+  }
+}
