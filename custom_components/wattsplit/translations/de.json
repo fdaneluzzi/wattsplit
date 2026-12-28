@@ -136,8 +136,8 @@
     "repair_action": {
       "options": {
         "part_of": "Die Last gehört zum oben vorgeschlagenen Gerät",
-        "assign": "Es ist eines meiner Geräte (eines ohne eigenen Sensor)",
-        "new": "Es ist ein neues Gerät",
+        "assign": "Es ist ein Gerät, das ich in WattSplit schon angelegt habe (ohne eigenen Sensor)",
+        "new": "Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen",
         "skip": "Vorerst überspringen: Ich weiß nicht, was es ist. Beim nächsten Lauf erneut fragen"
       }
     }
@@ -227,7 +227,7 @@
           }
         },
         "abort": {
-          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "no_waiting_appliance": "In WattSplit ist kein Gerät ohne eigenen Sensor angelegt, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen“.",
           "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
         }
       }
@@ -259,7 +259,7 @@
           }
         },
         "abort": {
-          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "no_waiting_appliance": "In WattSplit ist kein Gerät ohne eigenen Sensor angelegt, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen“.",
           "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
         }
       }
@@ -291,7 +291,7 @@
           }
         },
         "abort": {
-          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "no_waiting_appliance": "In WattSplit ist kein Gerät ohne eigenen Sensor angelegt, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen“.",
           "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
         }
       }
@@ -323,7 +323,7 @@
           }
         },
         "abort": {
-          "no_waiting_appliance": "Du hast kein Gerät ohne Sensor, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein neues Gerät“.",
+          "no_waiting_appliance": "In WattSplit ist kein Gerät ohne eigenen Sensor angelegt, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen“.",
           "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
         }
       }
