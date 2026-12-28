@@ -12,15 +12,16 @@ from .debounce import StateDebouncer
 from .detector import GlitchFilter, MultiChannelDetector, StepDetector
 from .disaggregator import Disaggregator
 from .discovery import Candidate, Discoverer
-from .metered import MeteredLag
 from .models import DeviceSpec, Edge, Estimate, PowerMode, Toggle
 from .plan import (
+    TOTAL,
     Plan,
     Sources,
     channel_values,
     choose_plan,
     consumption_w,
     metered_by_channel,
+    metered_phases,
     metered_total,
 )
 from .replay import replay
@@ -44,13 +45,13 @@ __all__ = [
     "EdgeLog",
     "Estimate",
     "GlitchFilter",
-    "MeteredLag",
     "MultiChannelDetector",
     "Plan",
     "PowerMode",
     "RateTracker",
     "Sources",
     "StateDebouncer",
+    "TOTAL",
     "StepDetector",
     "Timing",
     "Toggle",
@@ -59,6 +60,7 @@ __all__ = [
     "choose_plan",
     "consumption_w",
     "metered_by_channel",
+    "metered_phases",
     "metered_total",
     "house_power_w",
     "replay",

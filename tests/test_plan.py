@@ -150,13 +150,19 @@ def test_with_one_channel_every_metered_appliance_is_inside_it():
 
 
 def test_nested_meters_share_the_phase_of_the_outer_one_and_are_counted_once():
-    from engine import metered_by_channel
+    from engine import metered_by_channel, metered_phases
 
     values = {"strip": 100.0, "pc": 60.0}
     parents = {"pc": "strip"}
     for phase_of in ({"strip": "b"}, {"strip": "b", "pc": "a"}):
-        assert metered_by_channel(values, parents, phase_of, PHASES) == {"a": 0.0, "b": 100.0, "c": 0.0}
-    # only the inner one says where it is: only that part is known
-    assert metered_by_channel(values, parents, {"pc": "b"}, PHASES) == {"a": 0.0, "b": 60.0, "c": 0.0}
-    # the outer meter is not reading: its phase still counts for the inner one
-    assert metered_by_channel({"pc": 60.0}, parents, {"strip": "b"}, PHASES)["b"] == 60.0
+        phases = metered_phases(list(values), parents, phase_of)
+        assert phases == {"strip": "b", "pc": "b"}
+        assert metered_by_channel(values, parents, phases, PHASES) == {"a": 0.0, "b": 100.0, "c": 0.0}
+    # only the inner one says where it is: the outer one stays unknown
+    assert metered_phases(list(values), parents, {"pc": "b"}) == {"pc": "b"}
+
+
+def test_appliances_that_name_each_other_as_parent_do_not_hang():
+    from engine import metered_phases
+
+    assert metered_phases(["a", "b"], {"a": "b", "b": "a"}, {"a": "x"}) == {"a": "x", "b": "x"}

@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Fix: with several phases or circuits, metered appliances were not subtracted before looking for loads, so an appliance with its own power sensor could be reported as a discovered load. An appliance with a power sensor now has a **Phase / circuit** field, shown when several are measured; it is subtracted there.
-- Fix: a metered appliance whose sensor reports some seconds after the house meter no longer leaves false steps. With metered appliances, steps are attributed up to 20 s later than before.
+- Fix: with several phases or circuits, metered appliances were subtracted from the untracked power but not from the signal searched for loads, so an appliance with its own power sensor was reported as a discovered load. The search now adds the phases up and subtracts them too.
+- An appliance with a power sensor has a new optional **Phase / circuit** field, shown when several are measured. Once every one of them has its phase, each phase is searched on its own again, which finds smaller loads.
 
 ## 0.6.0 - 2026-12-16
 
