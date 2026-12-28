@@ -55,7 +55,7 @@
             "power_mode": "Conhecida: usa a potência abaixo. Dica: usa como ponto de partida e refina. Aprender: nada declarado. Fixada: um valor aprendido que você congelou.",
             "power_levels": "Um valor, ou vários separados por vírgula (ex.: 3200, 5500 para um chuveiro de duas temperaturas).",
             "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta.",
-            "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado. Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai.",
+            "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado e deixe vazio para um aparelho em várias fases (trifásico ou bifásico). Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai.",
             "parent_appliance": "Só para um aparelho medido atrás de outro aparelho medido (as tomadas de uma régua atrás de uma tomada medida). A leitura do pai já inclui este aparelho, então ele não é subtraído duas vezes."
           }
         },
@@ -73,7 +73,7 @@
           },
           "data_description": {
             "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta.",
-            "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado. Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai."
+            "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado e deixe vazio para um aparelho em várias fases (trifásico ou bifásico). Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai."
           }
         }
       },

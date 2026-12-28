@@ -73,6 +73,8 @@ escape hatch; it is not the plan.
    circuit the user picked for it (`metered_by_channel`). As long as one has none,
    steps are searched in the sum of the channels, from which all of them can be
    subtracted; learning from on/off changes still looks at each channel.
+   An appliance on several phases gets none: one meter does not tell how its
+   power is divided between them, and a wrong split would leave false steps.
 3. **Detect steps** (`StepDetector`): median of the last `settle_s` vs. the
    median of the preceding `ref_s`; reported only when both windows are flat
    relative to the step. A ramp yields one edge when it settles.
