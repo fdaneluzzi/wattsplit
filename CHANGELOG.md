@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix: a solar inverter that goes offline at night, or stops reporting because its value no longer changes, made every WattSplit entity unavailable. It now counts as 0 W while the sun is down or if its last reading was next to nothing. In daylight a missing inverter still makes the values unavailable instead of wrong.
+
 ## 0.6.0 - 2026-12-16
 
 - Assisted identification (issue #10): two new actions on an appliance without an entity, `wattsplit.start_identification` ("I am turning it on now") and `wattsplit.finish_identification` ("I turned it off"). WattSplit watches the steps in between and gives the appliance the power it spent most of its time at, as if you had answered a Repairs item. It refuses and says why when nothing changed, power did not come back to where it started, or the run was too short to be a level. Suggested by rizsher.
