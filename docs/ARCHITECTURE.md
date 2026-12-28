@@ -71,8 +71,8 @@ escape hatch; it is not the plan.
    residual, so a metered A/C no longer pollutes the search for the shower.
    With several detection channels an appliance is subtracted from the phase or
    circuit the user picked for it (`metered_by_channel`). As long as one has none,
-   steps are searched in the sum of the channels, from which all of them can be
-   subtracted; learning from on/off changes still looks at each channel.
+   steps are searched in the `house` sensor, or else in the sum of the channels,
+   from which all of them can be subtracted; learning from on/off changes still looks at each channel.
    An appliance on several phases gets none: one meter does not tell how its
    power is divided between them, and a wrong split would leave false steps.
 3. **Detect steps** (`StepDetector`): median of the last `settle_s` vs. the

@@ -30,7 +30,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-TOTAL = "total"  # the detection channels added up, when steps are searched in their sum
+TOTAL = "total"  # the whole home, when steps are not searched in each channel
 
 
 @dataclass(frozen=True, slots=True)

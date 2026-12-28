@@ -319,7 +319,11 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         """Windows for every channel, from that channel's own reporting rate."""
         wanted = {c: list(plan.sensors_of(c)) for c in plan.detect}
         if self._search_total(plan):
-            wanted[TOTAL] = [s for c in plan.detect for s in plan.sensors_of(c)]
+            wanted[TOTAL] = (
+                [self.sources.house]
+                if self.sources.house
+                else [s for c in plan.detect for s in plan.sensors_of(c)]
+            )
         wanted.update({e: [e] for e in plan.evidence})
         out = {}
         for channel, sensors in wanted.items():
@@ -328,18 +332,14 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         return out
 
     def _search_total(self, plan: Plan) -> bool:
-        """Whether steps are searched in the sum of the channels, not in each one.
+        """Whether steps are searched in the whole-home total, not in each channel.
 
         Only the user knows which phase a metered appliance is on. Until every one
-        has its phase, the sum is the only signal they can all be subtracted from;
-        in a single phase their own steps would look like unknown loads. With a
-        separate house sensor the channels may be just some circuits of the house,
-        and an appliance outside them must not be subtracted.
+        has its phase, the total is the only signal they can all be subtracted from;
+        in a single phase their own steps would look like unknown loads.
         """
-        return (
-            len(plan.detect) > 1
-            and not self.sources.house
-            and any(self._phase.get(d) not in plan.detect for d in self._measured)
+        return len(plan.detect) > 1 and any(
+            self._phase.get(d) not in plan.detect for d in self._measured
         )
 
     def _retime(self, plan: Plan) -> None:
@@ -599,9 +599,11 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 validator.on_sample(now, {**unsubtracted, **evidence}, truth)
 
         steps = readings
-        if self._search_total(plan):  # the same sum as the untracked power
-            complete = len(unsubtracted) == len(plan.detect)
-            steps = {TOTAL: sum(unsubtracted.values()) - measured} if complete else {}
+        if self._search_total(plan):  # what the untracked power is made of
+            total = house_clean  # the channels may be only some circuits of the house
+            if not src.house and len(unsubtracted) == len(plan.detect):
+                total = sum(unsubtracted.values())
+            steps = {TOTAL: total - measured} if total is not None else {}
         edge = self.detector.update(now, steps)
         if edge is not None and self._capture is not None and len(self._capture[2]) < MAX_CAPTURE_STEPS:
             self._capture[2].append((edge.ts, edge.delta_w))
