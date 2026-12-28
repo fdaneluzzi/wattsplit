@@ -69,7 +69,7 @@ Copy `custom_components/wattsplit` into your Home Assistant `config/custom_compo
 
    | You link | WattSplit does |
    |---|---|
-   | A power sensor | Subtracts it from the house signal, never estimates it |
+   | A power sensor | Subtracts it from the house signal, never estimates it. If you measure several phases or circuits, also pick the **phase / circuit** it is on |
    | An on/off entity (and optionally its energy counter) | Learns the appliance's power from the house signal |
    | Nothing, and you type its power (for example `5500`) | Detects it from steps of that size |
    | Nothing, no power | Waits for a discovered load to be assigned to it |

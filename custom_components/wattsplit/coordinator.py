@@ -29,6 +29,7 @@ from .const import (
     CONF_EVIDENCE,
     CONF_MIN_STEP,
     CONF_PARENT,
+    CONF_PHASE,
     CONF_POWER_ENTITY,
     CONF_POWER_LEVELS,
     CONF_POWER_MODE,
@@ -58,6 +59,7 @@ from .engine import (
     EdgeLog,
     Estimate,
     GlitchFilter,
+    MeteredLag,
     MultiChannelDetector,
     Plan,
     PowerMode,
@@ -70,6 +72,7 @@ from .engine import (
     channel_values,
     choose_plan,
     consumption_w,
+    metered_by_channel,
     metered_total,
     replay,
     timing_for,
@@ -130,6 +133,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._state_entities: dict[str, list[str]] = {}  # entity_id -> device ids
         self._measured: dict[str, str] = {}  # device id -> power entity
         self._parent: dict[str, str] = {}  # metered device id -> metered device that includes it
+        self._phase: dict[str, str] = {}  # metered device id -> phase / circuit sensor it is on
         for sub in entry.subentries.values():
             if state_entity := sub.data.get(CONF_STATE_ENTITY):
                 if not sub.data.get(CONF_POWER_ENTITY):
@@ -140,6 +144,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 self._measured[sub.subentry_id] = power_entity
                 if parent := sub.data.get(CONF_PARENT):
                     self._parent[sub.subentry_id] = parent
+                if phase := sub.data.get(CONF_PHASE):
+                    self._phase[sub.subentry_id] = phase
 
         # An appliance with both an on/off entity and a power sensor is ground
         # truth: the engine is scored on it as if the power sensor did not exist.
@@ -179,6 +185,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._chan_timing: dict[str, Timing] = {}
         self.detector = MultiChannelDetector(["total"], dt_s=interval)
         self.evidence_detector: MultiChannelDetector | None = None
+        self._metered_lag = MeteredLag()
         self.diss = Disaggregator(list(self.specs.values()))
         self.log: EdgeLog | None = None
         self._last_ts: float | None = None
@@ -289,8 +296,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             return None
         return power_w(state)
 
-    def _read_measured_w(self, now: float) -> float:
-        """What the metered appliances draw, each watt counted once.
+    def _read_measured(self, now: float) -> dict[str, float]:
+        """What each metered appliance reads; ``metered_total`` counts each watt once.
 
         A metered appliance can sit inside another one (a metered plug feeding a
         power strip with metered outlets, issue #8). The parent's reading already
@@ -303,7 +310,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             value = self._read(entity_id, now)
             if value is not None and value > 0:
                 values[device_id] = value
-        return metered_total(values, self._parent)
+        return values
 
     # -- timing ---------------------------------------------------------------------
 
@@ -553,9 +560,12 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         house = consumption_w(src, show_read)
         self._base.add(now, house)
         readings = channel_values(plan, src, detect_read)
-        measured = self._read_measured_w(now)
-        if len(plan.detect) == 1:  # a metered appliance is inside the one signal
-            readings = {c: v - measured for c, v in readings.items()}
+        metered = self._read_measured(now)
+        measured = metered_total(metered, self._parent)
+        unsubtracted = readings
+        inside = metered_by_channel(metered, self._parent, self._phase, plan.detect)
+        readings = {c: v - inside[c] for c, v in readings.items()}
+        self._metered_lag.observe(now, inside)
         if house is None or not readings:
             self.detector.reset()
             return WattSplitData(available=False, dt_s=dt)
@@ -566,11 +576,6 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 await self.hass.async_add_executor_job(self.log.add_toggle, toggle)
         if self._validators:
             # The shadow engine must still see the metered appliances' consumption.
-            unsubtracted = (
-                {ch: v + measured for ch, v in readings.items()}
-                if len(plan.detect) == 1
-                else readings
-            )
             for device_id, validator in self._validators.items():
                 truth = self._read(self._measured[device_id], now)
                 validator.on_sample(now, {**unsubtracted, **evidence}, truth)
@@ -578,7 +583,12 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         edge = self.detector.update(now, readings)
         if edge is not None and self._capture is not None and len(self._capture[2]) < MAX_CAPTURE_STEPS:
             self._capture[2].append((edge.ts, edge.delta_w))
-        if edge is not None:
+        edges = [edge] if edge is not None else []
+        if self._measured:  # wait for the metered appliances to report too
+            if edge is not None:
+                self._metered_lag.hold(edge)
+            edges = self._metered_lag.release(now)
+        for edge in edges:
             device_id = self.diss.on_edge(edge)
             if device_id is None:
                 self._candidates_dirty = True
@@ -925,6 +935,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 "members": {c: list(s) for c, s in plan.members},
                 "evidence": list(plan.evidence),
             },
+            "metered_phase": dict(self._phase),
             "update_period_s": {e: self._period(e) for e in self._tracked_entities()},
             "timing": {
                 c: {

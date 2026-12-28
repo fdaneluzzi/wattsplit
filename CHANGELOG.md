@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Fix: with several phases or circuits, metered appliances were not subtracted before looking for loads, so an appliance with its own power sensor could be reported as a discovered load. An appliance with a power sensor now has a **Phase / circuit** field, shown when several are measured; it is subtracted there.
+- Fix: a metered appliance whose sensor reports some seconds after the house meter no longer leaves false steps. With metered appliances, steps are attributed up to 20 s later than before.
+
 ## 0.6.0 - 2026-12-16
 
 - Assisted identification (issue #10): two new actions on an appliance without an entity, `wattsplit.start_identification` ("I am turning it on now") and `wattsplit.finish_identification` ("I turned it off"). WattSplit watches the steps in between and gives the appliance the power it spent most of its time at, as if you had answered a Repairs item. It refuses and says why when nothing changed, power did not come back to where it started, or the run was too short to be a level. Suggested by rizsher.

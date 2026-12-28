@@ -184,3 +184,35 @@ def metered_total(values: dict[str, float], parents: dict[str, str]) -> float:
         if parent in values:
             inside[parent] = inside.get(parent, 0.0) + value
     return sum(max(0.0, value - inside.get(device_id, 0.0)) for device_id, value in values.items())
+
+
+def metered_by_channel(
+    values: dict[str, float],
+    parents: dict[str, str],
+    phase_of: dict[str, str],
+    channels: tuple[str, ...],
+) -> dict[str, float]:
+    """What to take off each detection channel for the metered appliances.
+
+    With a single channel every metered appliance is inside it. With several (one
+    per phase or circuit) only the user knows which one an appliance is on, so
+    ``phase_of`` says it; an appliance without one is taken off nowhere, because a
+    wrong guess would add steps instead of removing them. An appliance behind
+    another metered one is on the phase of the outermost of them that names one.
+    """
+    if len(channels) == 1:
+        return {channels[0]: metered_total(values, parents)}
+
+    def phase(device_id: str) -> str | None:
+        found, seen, current = None, set(), device_id
+        while current is not None and current not in seen:
+            seen.add(current)
+            found = phase_of.get(current, found)
+            current = parents.get(current)
+        return found
+
+    grouped: dict[str, dict[str, float]] = {c: {} for c in channels}
+    for device_id, value in values.items():
+        if (channel := phase(device_id)) in grouped:
+            grouped[channel][device_id] = value
+    return {c: metered_total(group, parents) for c, group in grouped.items()}

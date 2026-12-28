@@ -69,6 +69,11 @@ escape hatch; it is not the plan.
    has its own configurable **lag** (§6).
 2. **Subtract measured devices** to get the *residual*. Detection runs on the
    residual, so a metered A/C no longer pollutes the search for the shower.
+   With several detection channels an appliance is subtracted from the phase or
+   circuit the user picked for it (`metered_by_channel`), and from none if they
+   picked none. A plug that reports later than the meter would still leave a
+   false step, so with metered appliances every step waits 20 s and is dropped
+   if one of them moved by the same amount (`engine/metered.py`).
 3. **Detect steps** (`StepDetector`): median of the last `settle_s` vs. the
    median of the preceding `ref_s`; reported only when both windows are flat
    relative to the step. A ramp yields one edge when it settles.

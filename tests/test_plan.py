@@ -121,3 +121,42 @@ def test_a_parent_that_is_not_reading_leaves_the_children_counted():
     from engine import metered_total
 
     assert metered_total({"a": 30.0}, {"a": "plug"}) == 30.0
+
+
+PHASES = ("a", "b", "c")
+
+
+def test_a_metered_appliance_is_taken_off_its_own_phase_only():
+    from engine import metered_by_channel
+
+    values = {"dishwasher": 2000.0, "fridge": 80.0}
+    phase_of = {"dishwasher": "c", "fridge": "a"}
+    assert metered_by_channel(values, {}, phase_of, PHASES) == {"a": 80.0, "b": 0.0, "c": 2000.0}
+
+
+def test_a_metered_appliance_without_a_known_phase_is_not_guessed():
+    from engine import metered_by_channel
+
+    # none set, or set to a sensor that is no longer a detection channel
+    for phase_of in ({}, {"dishwasher": "gone"}):
+        assert metered_by_channel({"dishwasher": 2000.0}, {}, phase_of, PHASES) == dict.fromkeys(PHASES, 0.0)
+
+
+def test_with_one_channel_every_metered_appliance_is_inside_it():
+    from engine import metered_by_channel
+
+    values = {"dishwasher": 2000.0, "fridge": 80.0}
+    assert metered_by_channel(values, {}, {"fridge": "a"}, ("grid",)) == {"grid": 2080.0}
+
+
+def test_nested_meters_share_the_phase_of_the_outer_one_and_are_counted_once():
+    from engine import metered_by_channel
+
+    values = {"strip": 100.0, "pc": 60.0}
+    parents = {"pc": "strip"}
+    for phase_of in ({"strip": "b"}, {"strip": "b", "pc": "a"}):
+        assert metered_by_channel(values, parents, phase_of, PHASES) == {"a": 0.0, "b": 100.0, "c": 0.0}
+    # only the inner one says where it is: only that part is known
+    assert metered_by_channel(values, parents, {"pc": "b"}, PHASES) == {"a": 0.0, "b": 60.0, "c": 0.0}
+    # the outer meter is not reading: its phase still counts for the inner one
+    assert metered_by_channel({"pc": 60.0}, parents, {"strip": "b"}, PHASES)["b"] == 60.0
