@@ -206,7 +206,7 @@
         "step": {
           "init": {
             "title": "Wiederkehrende Last von etwa {level} W",
-            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, meist gegen {hour} Uhr. Keines deiner Geräte erklärt sie. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count} Mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, meist gegen {hour} Uhr. Keines deiner Geräte erklärt sie. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
             "data": {
               "action": "Was ist das?"
             }
@@ -238,7 +238,7 @@
         "step": {
           "init": {
             "title": "Wiederkehrende Last von etwa {level} W",
-            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, meist gegen {hour} Uhr. In {share} % dieser Fälle war {likely} eingeschaltet, deutlich häufiger als sonst zu dieser Tageszeit. Wenn die Last zu {likely} gehört (zum Beispiel ein taktender Kompressor), rechnet WattSplit sie diesem Gerät zu, solange es läuft. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count} Mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, meist gegen {hour} Uhr. In {share} % dieser Fälle war {likely} eingeschaltet, deutlich häufiger als sonst zu dieser Tageszeit. Wenn die Last zu {likely} gehört (zum Beispiel ein taktender Kompressor), rechnet WattSplit sie diesem Gerät zu, solange es läuft. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
             "data": {
               "action": "Was ist das?"
             }
@@ -270,7 +270,7 @@
         "step": {
           "init": {
             "title": "Wiederkehrende Last von etwa {level} W",
-            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, verteilt auf {hours} verschiedene Stunden des Tages. Keines deiner Geräte erklärt sie. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count} Mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, verteilt auf {hours} verschiedene Stunden des Tages. Keines deiner Geräte erklärt sie. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
             "data": {
               "action": "Was ist das?"
             }
@@ -302,7 +302,7 @@
         "step": {
           "init": {
             "title": "Wiederkehrende Last von etwa {level} W",
-            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count}-mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, verteilt auf {hours} verschiedene Stunden des Tages. In {share} % dieser Fälle war {likely} eingeschaltet, deutlich häufiger als sonst zu dieser Tageszeit. Wenn die Last zu {likely} gehört (zum Beispiel ein taktender Kompressor), rechnet WattSplit sie diesem Gerät zu, solange es läuft. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
+            "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count} Mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, verteilt auf {hours} verschiedene Stunden des Tages. In {share} % dieser Fälle war {likely} eingeschaltet, deutlich häufiger als sonst zu dieser Tageszeit. Wenn die Last zu {likely} gehört (zum Beispiel ein taktender Kompressor), rechnet WattSplit sie diesem Gerät zu, solange es läuft. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
             "data": {
               "action": "Was ist das?"
             }
