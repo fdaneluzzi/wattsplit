@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New diagnostic **Status** sensor (`ok`, `attention` or `setup`) that checks the whole setup in plain words (Portuguese, German and English) and lists what to do next in its `next_steps` attribute: no appliances yet, a slow generation sensor next to a fast meter, a house sensor that disagrees with grid + generation, load sensors adding up to more than the house, a large unexplained share, discovered loads waiting in Repairs, appliances still learning. `docs/dashboard-card.yaml` is a ready-made dashboard card that shows it.
+
 ## 0.7.0 - 2026-12-29
 
 - The **Variable** power mode now also works for an appliance with an on/off entity (a dishwasher that reports "running" for the whole programme but heats only part of it, a heat pump with a slow ramp). The entity decides when a run starts and ends; while it is on, unexplained steps move the power between 0 and the declared maximum. Slow ramps that produce no clear step are not followed yet (issue #26).

@@ -24,6 +24,9 @@
       },
       "base_load": {
         "default": "mdi:power-sleep"
+      },
+      "status": {
+        "default": "mdi:clipboard-check-outline"
       }
     },
     "binary_sensor": {

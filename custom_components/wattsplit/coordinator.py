@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from types import MappingProxyType
 from typing import Any
@@ -84,6 +84,7 @@ from .engine import (
     timing_for,
 )
 from .engine.clock import format_duration
+from .engine.status import ApplianceInfo, Status, StatusInput, build_status
 from .helpers import (
     energy_wh,
     format_levels,
@@ -115,6 +116,7 @@ class WattSplitData:
     validation: dict[str, Any] = field(default_factory=dict)
     cross_checks: dict[str, Any] = field(default_factory=dict)
     base_w: float | None = None
+    status: Status | None = None
 
 
 class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
@@ -689,11 +691,12 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
 
         estimates = self.diss.snapshot()
         tracked = measured + sum(e.power_w for e in estimates.values())
+        untracked = max(0.0, house - tracked)
         return WattSplitData(
             available=True,
             house_w=house,
             measured_w=measured,
-            untracked_w=max(0.0, house - tracked),
+            untracked_w=untracked,
             dt_s=dt,
             estimates=estimates,
             candidates=self._candidates,
@@ -701,6 +704,49 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             validation=self._validation_report(),
             cross_checks=self._cross_checks(),
             base_w=self._base.value(),
+            status=self._status(src, house, untracked, estimates, show_read),
+        )
+
+    def _status(self, src, house, untracked, estimates, read) -> Status:
+        """The plain-language health check (see engine.status)."""
+        subentries = self.config_entry.subentries
+        appliances = []
+        for device_id, spec in self.specs.items():
+            sub = subentries.get(device_id)
+            appliances.append(
+                (device_id, sub.title if sub else device_id, spec.has_power, sub)
+            )
+        infos = tuple(
+            ApplianceInfo(
+                name=name,
+                metered=metered,
+                confidence=(est.confidence if (est := estimates.get(device_id)) else None),
+                checkable=metered or bool(sub and sub.data.get(CONF_ENERGY_ENTITY)),
+            )
+            for device_id, name, metered, sub in appliances
+        )
+        composed = None
+        if src.grid and (src.house or src.load):
+            composed = consumption_w(replace(src, house=None, load=()), read)
+        loads = None
+        if src.load:
+            values = [read(e) for e in src.load]
+            loads = None if any(v is None for v in values) else sum(values)
+        return build_status(
+            StatusInput(
+                appliances=infos,
+                periods_s={e: self._period(e) for e in src.everything},
+                grid=src.grid,
+                generation=src.generation,
+                house_entity=src.house,
+                house_w=house,
+                composed_w=composed,
+                loads_w=loads,
+                untracked_w=untracked,
+                candidates=len(self._candidates),
+                base_ready=self._base.value() is not None,
+            ),
+            self.hass.config.language,
         )
 
     def occurrence_lines(self, candidate: Candidate) -> str:
