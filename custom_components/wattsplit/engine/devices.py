@@ -219,6 +219,14 @@ class StateDevice:
 
     # -- inputs -----------------------------------------------------------------
 
+    @property
+    def state_delay_s(self) -> float:
+        return self.spec.state_delay_s
+
+    def late_reference_w(self) -> float | None:
+        """The size a step must have to be this device's, for a late state change."""
+        return self._reference()
+
     def open_event(self, ts: float, is_on: bool) -> None:
         self.is_on = is_on
         self.counter.add_state(ts, is_on)

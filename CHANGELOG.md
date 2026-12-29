@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+
+- New optional **Report delay of the entity (s)** for an appliance with an on/off entity and a declared power: for an entity that reports late (one derived from the loads, or polled in the cloud). When the entity changes, WattSplit looks back that long for the one unexplained step of the right sign and size and takes it as the change, so the step is no longer offered as an unknown load and the run starts at the step. With more than one fitting step it takes none. Without the setting nothing changes (issue #27).
 ## 0.6.1 - 2026-12-29
 
 - Fix: WattSplit stayed on "Failed to set up" after Home Assistant started when appliances with a very chatty energy counter were imported (issue #22). The history copied from the recorder at the first start was written row by row, one commit each, and held up startup. It is now written in one transaction, in the background, and counter readings are thinned to one a minute (plus the ones right after an on/off change), both there and in the live log.

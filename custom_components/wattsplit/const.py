@@ -26,6 +26,7 @@ CONF_EVIDENCE = "evidence"  # extra sensors judged per appliance, never searched
 CONF_STATE_ENTITY = "state_entity"
 CONF_ENERGY_ENTITY = "energy_entity"  # the appliance's own cumulative energy counter
 CONF_POWER_ENTITY = "power_entity"
+CONF_STATE_DELAY = "state_delay_s"  # how late the on/off entity reports, in seconds
 CONF_PARENT = "parent_appliance"  # a metered appliance whose own reading includes this one
 CONF_PHASE = "phase_entity"  # the phase / circuit sensor a metered appliance is seen on
 CONF_POWER_MODE = "power_mode"

@@ -19,6 +19,7 @@ from .const import (
     CONF_POWER_LEVELS,
     CONF_POWER_MODE,
     CONF_SOLAR,
+    CONF_STATE_DELAY,
     CONF_STATE_ENTITY,
 )
 from .engine import DeviceSpec, PowerMode, Sources
@@ -89,6 +90,7 @@ def spec_from_subentry(subentry: ConfigSubentry) -> DeviceSpec:
         has_state=bool(data.get(CONF_STATE_ENTITY)),
         has_power=bool(data.get(CONF_POWER_ENTITY)),
         power_mode=PowerMode(mode) if mode else None,
+        state_delay_s=float(data.get(CONF_STATE_DELAY) or 0.0),
         cycle_levels_w=parse_levels(data[CONF_CYCLE_LEVELS]) if data.get(CONF_CYCLE_LEVELS) else (),
     )
 

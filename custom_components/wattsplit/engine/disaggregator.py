@@ -101,6 +101,7 @@ class Disaggregator:
         dev = self._state.get(device_id)
         if dev is None:
             return
+        ts = self._step_before(dev, is_on, ts)
         dev.open_event(ts, is_on)
         self._track_on(device_id, is_on, ts)
         if not self._track:
@@ -112,6 +113,23 @@ class Disaggregator:
             _PendingToggle(device_id, ts, is_on, self._last_event.get(device_id))
         )
         self._last_event[device_id] = ts
+
+    _LATE_BAND = 0.25  # a step this close to the known power may be the late change's
+
+    def _step_before(self, dev: StateDevice, is_on: bool, ts: float) -> float:
+        """When the change really happened, for an entity that reports late.
+
+        With a declared ``state_delay_s``, look back that long for the one
+        unexplained step of the right sign and size and take it as this change;
+        the run starts at the step, not at the report. When no step, or more than
+        one, fits, the report time stands.
+        """
+        delay = dev.state_delay_s
+        reference = dev.late_reference_w() if delay > 0 else None
+        if reference is None:
+            return ts
+        edge = self.discovery.take(ts - delay - 2.0, ts + 2.0, is_on, reference, self._LATE_BAND)
+        return ts if edge is None else min(edge.ts, ts)
 
     def _track_on(self, device_id: str, is_on: bool, ts: float) -> None:
         self._t_first = ts if self._t_first is None else min(self._t_first, ts)
