@@ -1,4 +1,17 @@
 {
+  "common": {
+    "channel_label": "Fase / circuito",
+    "status_no_appliances": "Ainda não há aparelhos. Adicione na página da integração (Adicionar aparelho) ou importe do painel de Energia nas opções.",
+    "status_slow_generation": "{sensor} atualiza a cada {slow} s e o medidor da rede a cada {fast} s. Um valor de casa montado com os dois oscila entre as leituras. Uma integração local do inversor atualiza mais rápido.",
+    "status_house_mismatch": "O sensor da casa diz {house} W, mas rede + geração dão {composed} W (diferença de {diff} W). Um deles está atrasado, com sinal trocado ou é o sensor errado.",
+    "status_loads_above_house": "Os sensores de carga somam {loads} W, mais que a casa ({house} W). Sensores de carga que não mostram o sentido (importa ou exporta) não são partes do total da casa.",
+    "status_untracked_high": "{share}% da potência da casa ({untracked} W) não é explicada por nenhum aparelho. Responda as perguntas em Configurações > Reparos e cadastre os aparelhos que você conhece.",
+    "status_candidates": "{count} cargas recorrentes esperam identificação. Responda as perguntas em Configurações > Reparos (as três maiores aparecem lá).",
+    "status_low_confidence": "Ainda aprendendo: {names}. A potência fica mais confiável depois de algumas execuções.",
+    "status_base_load_pending": "O consumo de base precisa de cerca de uma hora de dados depois de reiniciar.",
+    "status_no_check": "Nenhum aparelho tem medidor ou contador próprio para conferir as estimativas, então o erro de estimativa fica desconhecido.",
+    "status_all_good": "Nada precisa da sua atenção."
+  },
   "config": {
     "step": {
       "user": {

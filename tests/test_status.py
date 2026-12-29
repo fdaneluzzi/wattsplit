@@ -1,3 +1,7 @@
+import json
+import re
+from pathlib import Path
+
 from engine.status import ApplianceInfo, StatusInput, build_status
 
 
@@ -18,6 +22,10 @@ def base(**kw):
     return StatusInput(**data)
 
 
+def say(check):
+    return check.id
+
+
 def ids(status):
     return [c.id for c in status.checks]
 
@@ -25,7 +33,7 @@ def ids(status):
 def test_a_healthy_setup_says_so():
     status = build_status(base())
     assert status.state == "ok" and ids(status) == ["all_good"]
-    assert status.as_attributes()["next_steps"] == []
+    assert status.as_attributes(say)["next_steps"] == []
 
 
 def test_no_appliances_is_setup():
@@ -48,17 +56,39 @@ def test_house_sensor_that_disagrees_with_grid_plus_generation_is_flagged():
 def test_untracked_share_and_candidates_become_next_steps():
     status = build_status(base(untracked_w=2772.0, house_w=4125.0, candidates=69))
     assert {"untracked_high", "candidates"} <= set(ids(status))
-    assert len(status.as_attributes()["next_steps"]) == 2
+    assert status.as_attributes(say)["next_steps"] == ["untracked_high", "candidates"]
     assert status.summary["untracked_share_pct"] == 67
 
 
 def test_still_learning_lists_unmetered_appliances_only():
     status = build_status(base(appliances=(app("Ar", confidence=0.3), app("Plug", True, 0.1))))
     (check,) = [c for c in status.checks if c.id == "low_confidence"]
-    assert "Ar" in check.message and "Plug" not in check.message
+    assert check.data == {"names": "Ar"}
 
 
-def test_portuguese_and_fallback_language():
-    pt = build_status(base(appliances=()), "pt-BR")
-    assert "Adicionar aparelho" in pt.checks[0].message
-    assert "Add appliance" in build_status(base(appliances=()), "fr").checks[0].message
+def test_every_check_has_a_text_that_uses_only_the_values_it_gets():
+    """The words live in translations/; the other languages must match English."""
+    path = Path(__file__).parent.parent / "custom_components/wattsplit/translations/en.json"
+    texts = {
+        key.removeprefix("status_"): set(re.findall(r"\{(\w+)\}", text))
+        for key, text in json.loads(path.read_text("utf-8"))["common"].items()
+        if key.startswith("status_")
+    }
+    statuses = [
+        build_status(base()),
+        build_status(base(appliances=())),
+        build_status(
+            base(
+                appliances=(app(confidence=0.3, checkable=False),),
+                periods_s={"grid": 15, "inv": 61},
+                house_entity="house",
+                composed_w=6900.0,
+                loads_w=9000.0,
+                untracked_w=2500.0,
+                candidates=3,
+                base_ready=False,
+            )
+        ),
+    ]
+    values = {c.id: set(c.data) for status in statuses for c in status.checks}
+    assert values == texts

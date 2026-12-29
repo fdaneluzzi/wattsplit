@@ -280,7 +280,7 @@ class StatusSensor(GlobalEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         status = self.coordinator.data.status
-        return {} if status is None else status.as_attributes()
+        return {} if status is None else status.as_attributes(self.coordinator.status_text)
 
 
 # -- appliances ---------------------------------------------------------------

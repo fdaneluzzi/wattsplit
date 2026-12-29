@@ -1,4 +1,17 @@
 {
+  "common": {
+    "channel_label": "Phase / Stromkreis",
+    "status_no_appliances": "Noch keine Geräte vorhanden. Füge sie auf der Seite der Integration hinzu (Gerät hinzufügen) oder importiere sie in den Optionen aus dem Energie-Dashboard.",
+    "status_slow_generation": "{sensor} meldet alle {slow} s, der Netzzähler dagegen alle {fast} s. Ein aus beiden berechneter Hausverbrauch schwankt zwischen den Meldungen. Eine lokale Integration des Wechselrichters meldet schneller.",
+    "status_house_mismatch": "Der Sensor für den Hausverbrauch zeigt {house} W, Netz + Erzeugung ergeben aber {composed} W ({diff} W Unterschied). Einer der Sensoren meldet verspätet, hat das falsche Vorzeichen oder ist der falsche.",
+    "status_loads_above_house": "Die Lastsensoren ergeben zusammen {loads} W, mehr als das ganze Haus ({house} W). Lastsensoren, die keine Richtung anzeigen (Bezug oder Einspeisung), sind keine Teile des Hausverbrauchs.",
+    "status_untracked_high": "{share} % der Hausleistung ({untracked} W) lassen sich keinem Gerät zuordnen. Beantworte die Fragen unter Einstellungen > Reparaturen und füge die Geräte hinzu, die du kennst.",
+    "status_candidates": "Wiederkehrende Lasten, die noch zugeordnet werden müssen: {count}. Beantworte die Fragen unter Einstellungen > Reparaturen (dort stehen die drei größten).",
+    "status_low_confidence": "Lernt noch: {names}. Die Leistung wird nach einigen Läufen zuverlässiger.",
+    "status_base_load_pending": "Die Grundlast braucht nach einem Neustart etwa eine Stunde lang Daten.",
+    "status_no_check": "Kein Gerät hat einen eigenen Leistungssensor oder Energiezähler, mit dem sich die Schätzungen vergleichen lassen. Der Schätzfehler bleibt daher unbekannt.",
+    "status_all_good": "Alles in Ordnung, du musst nichts tun."
+  },
   "config": {
     "step": {
       "user": {

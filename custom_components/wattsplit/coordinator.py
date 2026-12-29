@@ -19,6 +19,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
 )
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_cached_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -84,7 +85,7 @@ from .engine import (
     timing_for,
 )
 from .engine.clock import format_duration
-from .engine.status import ApplianceInfo, Status, StatusInput, build_status
+from .engine.status import ApplianceInfo, Check, Status, StatusInput, build_status
 from .helpers import (
     energy_wh,
     format_levels,
@@ -96,9 +97,6 @@ from .helpers import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-
-# Label of the phase / circuit line in Repairs, by language; English otherwise.
-_CHANNEL_LABELS = {"de": "Phase / Stromkreis", "pt": "Fase / circuito"}
 
 type WattSplitConfigEntry = ConfigEntry[WattSplitCoordinator]
 
@@ -708,7 +706,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         )
 
     def _status(self, src, house, untracked, estimates, read) -> Status:
-        """The plain-language health check (see engine.status)."""
+        """The health check (see engine.status); ``status_text`` puts it into words."""
         subentries = self.config_entry.subentries
         appliances = []
         for device_id, spec in self.specs.items():
@@ -745,8 +743,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 untracked_w=untracked,
                 candidates=len(self._candidates),
                 base_ready=self._base.value() is not None,
-            ),
-            self.hass.config.language,
+            )
         )
 
     def occurrence_lines(self, candidate: Candidate) -> str:
@@ -777,9 +774,21 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             state = self.hass.states.get(channel)
             name = (state.name if state else None) or channel
             parts.append(f"{name} ({share * 100:.0f}%)" if len(candidate.channels) > 1 else name)
-        language = self.hass.config.language.split("-")[0]
-        label = _CHANNEL_LABELS.get(language, "Phase / circuit")
-        return f"{label}: {', '.join(parts)}\n\n"
+        return f"{self._text('channel_label')}: {', '.join(parts)}\n\n"
+
+    def status_text(self, check: Check) -> str:
+        """One line of the health check in the language of this Home Assistant."""
+        return self._text(
+            f"status_{check.id}",
+            **{k: f"{v:.0f}" if isinstance(v, float) else v for k, v in check.data.items()},
+        )
+
+    def _text(self, key: str, **values: Any) -> str:
+        """A text from ``common`` in translations/*.json; Home Assistant falls back to English."""
+        texts = async_get_cached_translations(
+            self.hass, self.hass.config.language, "common", DOMAIN
+        )
+        return texts.get(f"component.{DOMAIN}.common.{key}", key).format(**values)
 
     def _cross_checks(self) -> dict[str, Any]:
         """Whole-house channels versus the appliance's own energy counter."""
