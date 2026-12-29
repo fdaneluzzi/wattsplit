@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-29
 
 - New diagnostic **Status** sensor (`ok`, `attention` or `setup`) that checks the whole setup in plain words (Portuguese, German and English) and lists what to do next in its `next_steps` attribute: no appliances yet, a slow generation sensor next to a fast meter, a house sensor that disagrees with grid + generation, load sensors adding up to more than the house, a large unexplained share, discovered loads waiting in Repairs, appliances still learning. `docs/dashboard-card.yaml` is a ready-made dashboard card that shows it.
 
