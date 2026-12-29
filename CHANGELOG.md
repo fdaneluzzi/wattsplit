@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fix: WattSplit stayed on "Failed to set up" after Home Assistant started when appliances with a very chatty energy counter were imported (issue #22). The history copied from the recorder at the first start was written row by row, one commit each, and held up startup. It is now written in one transaction, in the background, and counter readings are thinned to one a minute (plus the ones right after an on/off change), both there and in the live log.
+- The Energy dashboard import links an appliance's power sensor, when the device has exactly one, instead of the on/off entity and counter: it is metered, so it is not estimated.
 - Fix: with several phases or circuits, metered appliances were subtracted from the untracked power but not from the signal searched for loads, so an appliance with its own power sensor was reported as a discovered load. The search now uses the house sensor, or the sum of the phases, and subtracts them too (issue #21).
 - An appliance with a power sensor has a new optional **Phase / circuit** field, shown when several are measured. Once every one of them has its phase, each phase is searched on its own again, which finds smaller loads.
 - Fix: a solar inverter that goes offline at night, or stops reporting because its value no longer changes, made every WattSplit entity unavailable. It now counts as 0 W while the sun is down or if its last reading was next to nothing. In daylight a missing inverter still makes the values unavailable instead of wrong.

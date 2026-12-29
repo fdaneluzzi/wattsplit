@@ -28,6 +28,7 @@ from .plan import (
 from .replay import replay
 from .snooze import Snoozes
 from .store import EdgeLog
+from .thinning import CounterThinner
 from .timing import RateTracker, Timing, timing_for
 from .validation import Validator
 
@@ -46,6 +47,7 @@ __all__ = [
     "EdgeLog",
     "Estimate",
     "GlitchFilter",
+    "CounterThinner",
     "IdleGeneration",
     "MultiChannelDetector",
     "Plan",

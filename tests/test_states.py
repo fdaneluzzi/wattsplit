@@ -1,4 +1,4 @@
-from engine.states import on_off, pick_counter, pick_state_entity
+from engine.states import on_off, pick_counter, pick_power_sensor, pick_state_entity
 
 WASHER_OPTIONS = [
     "initial", "refreshing", "spinning", "rinsing", "sleep", "detecting", "reserved",
@@ -101,3 +101,11 @@ def test_the_finest_counter_wins_over_the_dashboards_monthly_one():
     assert pick_counter(["sensor.x_energy_this_month"], "sensor.x_energy_this_month") == (
         "sensor.x_energy_this_month"
     )
+
+
+def test_pick_power_sensor_needs_exactly_one():
+    watt = {"device_class": "power", "unit_of_measurement": "W"}
+    energy = {"device_class": "energy", "unit_of_measurement": "kWh"}
+    assert pick_power_sensor([("sensor.a_power", watt), ("sensor.a_energy", energy)]) == "sensor.a_power"
+    assert pick_power_sensor([("sensor.a", watt), ("sensor.b", watt)]) is None
+    assert pick_power_sensor([("sensor.a_energy", energy), ("switch.a", {})]) is None

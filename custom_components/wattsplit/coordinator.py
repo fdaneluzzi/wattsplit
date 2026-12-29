@@ -35,6 +35,8 @@ from .const import (
     CONF_POWER_MODE,
     CONF_SAMPLE_INTERVAL,
     CONF_STATE_ENTITY,
+    COUNTER_LOG_AFTER_CHANGE_S,
+    COUNTER_LOG_GAP_S,
     DEBOUNCE_S,
     DEFAULT_MIN_STEP_W,
     DEFAULT_SAMPLE_INTERVAL_S,
@@ -56,6 +58,7 @@ from .engine import (
     BaseLoad,
     Candidate,
     CaptureError,
+    CounterThinner,
     Disaggregator,
     EdgeLog,
     Estimate,
@@ -199,6 +202,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._debouncer = StateDebouncer(DEBOUNCE_S)
         self._issue_ids: set[str] = set()
         self._base = BaseLoad()
+        self._thinner = CounterThinner(COUNTER_LOG_GAP_S, COUNTER_LOG_AFTER_CHANGE_S)
         self._snoozes = Snoozes()
         self._snooze_store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}.snoozed"
@@ -214,10 +218,11 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         await self.hass.async_add_executor_job(self.log.prune, cutoff)
         stored = await self._snooze_store.async_load()
         self._snoozes = Snoozes.from_list((stored or {}).get("snoozed"))
-        try:
-            await self._async_bootstrap_history()
-        except Exception:  # noqa: BLE001 - history is a bonus, it must never stop setup
-            _LOGGER.warning("Could not learn from the recorder history", exc_info=True)
+        # Reading and copying the recorder's history can take a while on a busy
+        # system, so it never holds up Home Assistant's startup (issue #22).
+        self.config_entry.async_create_background_task(
+            self.hass, self._async_bootstrap_in_background(), f"{DOMAIN}_bootstrap_history"
+        )
         # Edges seen on generation / battery sensors never enter the discovery
         # inbox (a cloud steps an inverter like a load would).
         restricted = frozenset(
@@ -436,6 +441,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         """A state change that held: tell the engine, the validators and the log."""
         for device_id in self._state_entities.get(entity_id, []):
             self.diss.on_state(device_id, on, ts)
+            self._thinner.note_change(device_id, ts)
             if self.log is not None:
                 self.config_entry.async_create_background_task(
                     self.hass,
@@ -452,7 +458,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         ts = event.time_fired.timestamp()
         for device_id in self._counter_entities[entity_id]:
             self.diss.on_counter(device_id, ts, wh)
-            if self.log is not None:
+            if self.log is not None and self._thinner.keep(device_id, ts):
                 self.config_entry.async_create_background_task(
                     self.hass,
                     self._async_log_counter(ts, device_id, wh),
@@ -463,7 +469,18 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         if self.log is not None:
             await self.hass.async_add_executor_job(self.log.add_counter, ts, device_id, wh)
 
-    async def _async_bootstrap_history(self) -> None:
+    async def _async_bootstrap_in_background(self) -> None:
+        try:
+            copied = await self._async_bootstrap_history()
+        except Exception:  # noqa: BLE001 - history is a bonus, it must never stop WattSplit
+            _LOGGER.warning("Could not learn from the recorder history", exc_info=True)
+            return
+        if copied:
+            # Replay the log again, now that it holds the history. Appliances that
+            # got rows are known from now on, so this happens once.
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+
+    async def _async_bootstrap_history(self) -> int:
         """Start from the recorder's history instead of from nothing.
 
         For every appliance with an energy counter that the log has never seen,
@@ -471,7 +488,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         into the log, so the very first replay already has an estimate.
         """
         if self.log is None or not self._counter_of or "recorder" not in self.hass.config.components:
-            return
+            return 0
         log = self.log
         known = {device for _, device, _ in await self.hass.async_add_executor_job(log.counters)}
         wanted = {
@@ -480,7 +497,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             if d not in known
         }
         if not wanted:
-            return
+            return 0
         from homeassistant.components.recorder import get_instance
         from homeassistant.components.recorder.history import get_significant_states
 
@@ -494,7 +511,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             )
         except Exception:  # noqa: BLE001 - history is a bonus, never fatal
             _LOGGER.debug("Could not read the recorder history", exc_info=True)
-            return
+            return 0
 
         rows_state: list[tuple[float, str, bool]] = []
         rows_counter: list[tuple[float, str, float]] = []
@@ -511,13 +528,29 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 if wh is not None:
                     rows_counter.append((state.last_updated.timestamp(), device_id, wh))
 
+        # One reading a minute, plus the ones right after an on/off change, in
+        # a single transaction: a plug that reports every second holds hundreds of
+        # thousands of rows in ten days (issue #22).
+        thinner = CounterThinner(COUNTER_LOG_GAP_S, COUNTER_LOG_AFTER_CHANGE_S)
+        timeline = sorted(
+            [(ts, 0, d, on) for ts, d, on in rows_state]
+            + [(ts, 1, d, wh) for ts, d, wh in rows_counter]
+        )
+        kept_state: list[tuple[float, str, bool]] = []
+        kept_counter: list[tuple[float, str, float]] = []
+        for ts, kind, device_id, value in timeline:
+            if kind == 0:
+                thinner.note_change(device_id, ts)
+                kept_state.append((ts, device_id, value))
+            elif thinner.keep(device_id, ts):
+                kept_counter.append((ts, device_id, value))
+
         def write() -> None:
-            for ts, device_id, on in sorted(rows_state):
-                log.add_state(ts, device_id, on)
-            for ts, device_id, wh in sorted(rows_counter):
-                log.add_counter(ts, device_id, wh)
+            log.add_states(kept_state)
+            log.add_counters(kept_counter)
 
         await self.hass.async_add_executor_job(write)
+        return len(kept_state) + len(kept_counter)
         _LOGGER.debug(
             "Bootstrapped %d state changes and %d counter readings from history",
             len(rows_state), len(rows_counter),
