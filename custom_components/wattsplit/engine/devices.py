@@ -207,6 +207,7 @@ class StateDevice:
         self._toggles: deque[Toggle] = deque(maxlen=self._TOGGLES)
         self.counter = CounterEstimator()
         self.cycle_levels: set[float] = set(spec.cycle_levels_w)  # confirmed + learned
+        self.level_w = 0.0  # a variable appliance: what it draws now, from the steps since it started
 
     @property
     def frozen(self) -> bool:
@@ -229,6 +230,7 @@ class StateDevice:
 
     def open_event(self, ts: float, is_on: bool) -> None:
         self.is_on = is_on
+        self.level_w = 0.0
         self.counter.add_state(ts, is_on)
         self._events.append(_Event(ts, is_on))
 
@@ -237,7 +239,7 @@ class StateDevice:
         self.counter.add_counter(ts, value_wh)
 
     def add_toggle(self, toggle: Toggle) -> None:
-        if self.frozen:
+        if self.frozen or self.spec.is_variable:
             return
         prior = self.prior_w
         if prior is not None:
@@ -281,7 +283,7 @@ class StateDevice:
         leave the rest for others. Needs a clear footprint and most of it present.
         """
         footprint = self.footprint
-        if not footprint or len(edge.parts) < 2:
+        if self.spec.is_variable or not footprint or len(edge.parts) < 2:
             return {}
         claimed = {}
         for channel, part in edge.parts:
@@ -297,6 +299,8 @@ class StateDevice:
         """Consider an edge. Returns its relative error if this device *claims*
         it, else None. Plausible steps are remembered as consensus candidates
         either way."""
+        if self.spec.is_variable:
+            return self._offer_variable(edge)
         magnitude = abs(edge.delta_w)
         if self.is_on and self.cycle_levels:
             # While it runs, a compressor or heater cycling on and off is this
@@ -320,6 +324,26 @@ class StateDevice:
         if not self.frozen and (claimed or admitted):
             event.candidates.append((magnitude, edge.ts - event.ts))
         return abs(magnitude - reference) / reference if claimed else None
+
+    # -- variable power (an entity says when; the steps say how much) --------------------
+
+    _VARIABLE_ERR = 0.5  # as for a latent variable appliance: it loses to a closer fit
+    _VARIABLE_SLACK = 0.15
+
+    def _offer_variable(self, edge: Edge) -> float | None:
+        """While the entity says it is on, a step that keeps its power in range is its own."""
+        if not self.is_on or abs(edge.delta_w) < self.spec.min_step_w:
+            return None
+        new = self.level_w + edge.delta_w
+        top = self.spec.max_power_w
+        if new < -self._VARIABLE_SLACK * top or new > (1 + self._VARIABLE_SLACK) * top:
+            return None
+        return self._VARIABLE_ERR
+
+    def claim(self, edge: Edge) -> None:
+        """This device was given the edge: a variable appliance follows it."""
+        if self.spec.is_variable and self.is_on:
+            self.level_w = min(max(self.level_w + edge.delta_w, 0.0), self.spec.max_power_w)
 
     # -- evidence 1: channel means ----------------------------------------------------
 
@@ -458,6 +482,8 @@ class StateDevice:
 
     @property
     def source(self) -> str:
+        if self.spec.is_variable:
+            return "inferred_from_edges"
         if self.frozen:
             return "declared"
         if self._counter_estimate():
@@ -518,6 +544,8 @@ class StateDevice:
 
     @property
     def confidence(self) -> float:
+        if self.spec.is_variable:
+            return 0.8
         if self.frozen:
             return 1.0 if self.spec.mode is PowerMode.PINNED else 0.9
         best = self._best()
@@ -527,6 +555,8 @@ class StateDevice:
 
     @property
     def power_w(self) -> float:
+        if self.spec.is_variable:
+            return self.level_w if self.is_on else 0.0
         return (self.learned_w or 0.0) if self.is_on else 0.0
 
     def describe(self) -> dict:
