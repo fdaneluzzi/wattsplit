@@ -105,7 +105,7 @@ All processing is local. WattSplit stores a small SQLite log of detected steps a
 
 ## Translations
 
-The integration is in **English**, with a **Brazilian Portuguese** translation. Home Assistant picks the language from your profile. Translations for other languages are welcome: copy `custom_components/wattsplit/translations/en.json`.
+The integration is in **English**, with **Brazilian Portuguese** and **German** translations. Home Assistant picks the language from your profile. Translations for other languages are welcome: copy `custom_components/wattsplit/translations/en.json`.
 
 ## Contributing
 

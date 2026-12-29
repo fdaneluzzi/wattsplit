@@ -95,6 +95,9 @@ from .helpers import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Label of the phase / circuit line in Repairs, by language; English otherwise.
+_CHANNEL_LABELS = {"de": "Phase / Stromkreis", "pt": "Fase / circuito"}
+
 type WattSplitConfigEntry = ConfigEntry[WattSplitCoordinator]
 
 
@@ -727,7 +730,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             state = self.hass.states.get(channel)
             name = (state.name if state else None) or channel
             parts.append(f"{name} ({share * 100:.0f}%)" if len(candidate.channels) > 1 else name)
-        label = "Fase / circuito" if self.hass.config.language.startswith("pt") else "Phase / circuit"
+        language = self.hass.config.language.split("-")[0]
+        label = _CHANNEL_LABELS.get(language, "Phase / circuit")
         return f"{label}: {', '.join(parts)}\n\n"
 
     def _cross_checks(self) -> dict[str, Any]:

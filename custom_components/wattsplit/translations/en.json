@@ -15,7 +15,7 @@
         "data_description": {
           "house_entity": "A ready-made total consumption sensor. If set, it is used as the whole-home value.",
           "grid_entity": "Net power at the connection to the utility: positive when importing, negative when exporting.",
-          "load_entities": "Power consumed on a phase, a circuit or the whole house, whatever supplies it. Each one is watched separately, so a quiet circuit shows small appliances.",
+          "load_entities": "Power consumed on a phase, a circuit or the whole house, whatever supplies it. Each one is watched separately, so a quiet circuit shows small appliances. Do not list individual metered plugs here: add them as appliances instead.",
           "generation_entities": "Anything that produces power for the house. Used as evidence of where an appliance gets its power, never searched for loads.",
           "battery_entity": "Positive when the battery feeds the house, negative when charging."
         }
@@ -113,7 +113,7 @@
         "data_description": {
           "house_entity": "A ready-made total consumption sensor. If set, it is used as the whole-home value.",
           "grid_entity": "Net power at the connection to the utility: positive when importing, negative when exporting.",
-          "load_entities": "Power consumed on a phase, a circuit or the whole house, whatever supplies it. Each one is watched separately, so a quiet circuit shows small appliances.",
+          "load_entities": "Power consumed on a phase, a circuit or the whole house, whatever supplies it. Each one is watched separately, so a quiet circuit shows small appliances. Do not list individual metered plugs here: add them as appliances instead.",
           "generation_entities": "Anything that produces power for the house. Used as evidence of where an appliance gets its power, never searched for loads.",
           "battery_entity": "Positive when the battery feeds the house, negative when charging.",
           "evidence": "Sensors that may carry part of an appliance's power, such as a solar inverter or a battery. Each one is checked against each appliance's on/off changes and counts only if it clearly follows them; its share is then added. They are never searched for loads, so a passing cloud is not mistaken for one. Leave empty to use the generation and battery sensors above when detection runs on the grid signal.",
