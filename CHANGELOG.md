@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-29
 
 - The **Variable** power mode now also works for an appliance with an on/off entity (a dishwasher that reports "running" for the whole programme but heats only part of it, a heat pump with a slow ramp). The entity decides when a run starts and ends; while it is on, unexplained steps move the power between 0 and the declared maximum. Slow ramps that produce no clear step are not followed yet (issue #26).
 - New optional **Phases of the appliance** field (shown when several phases or circuits are measured): a step only matches the appliance when most of its power is on those phases, which tells apart appliances of similar power on different phases. It is filled in when you assign a discovered load that sits on a single phase. Empty keeps today's behaviour (issue #25).
