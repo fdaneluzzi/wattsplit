@@ -336,6 +336,7 @@ class Disaggregator:
             # device takes it only when its own match is clearly better.
             rival = min(closing, key=lambda h: h[2], default=None)
             if rival is None or err <= rival[2] * self._CLOSE_BONUS:
+                state_dev.claim(edge)
                 return state_dev.spec.device_id
             hits = [rival]
 

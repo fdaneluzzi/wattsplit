@@ -369,8 +369,6 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
                 errors[CONF_POWER_LEVELS] = "levels_required"
             elif len(parse_levels(levels)) > 1:
                 errors[CONF_POWER_LEVELS] = "variable_one_value"
-            elif data.get(CONF_STATE_ENTITY):
-                errors[CONF_STATE_ENTITY] = "variable_without_entity"
         elif mode in (PowerMode.KNOWN, PowerMode.PRIOR, PowerMode.PINNED):
             if not levels:
                 errors[CONF_POWER_LEVELS] = "levels_required"
