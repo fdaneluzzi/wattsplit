@@ -27,6 +27,7 @@ from .const import (
     CONF_IMPORT_ENERGY,
     CONF_INVERT_GRID,
     CONF_LOADS,
+    CONF_MATCH_CHANNELS,
     CONF_MIN_STEP,
     CONF_PARENT,
     CONF_PHASE,
@@ -261,6 +262,7 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
                     )
                 ),
                 **self._phase_field(),
+                **self._match_channels_field(),
                 **self._parent_field(),
             }
         )
@@ -279,6 +281,18 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
         return {
             vol.Optional(CONF_PHASE): selector.EntitySelector(
                 selector.EntitySelectorConfig(include_entities=list(channels))
+            )
+        }
+
+    def _match_channels_field(self) -> dict:
+        """The phases an appliance without a power sensor is on; only asked if there are several."""
+        sources = sources_from_entry(self._get_entry())
+        channels = sources.load or (() if sources.house else sources.grid)
+        if len(channels) < 2:
+            return {}
+        return {
+            vol.Optional(CONF_MATCH_CHANNELS): selector.EntitySelector(
+                selector.EntitySelectorConfig(include_entities=list(channels), multiple=True)
             )
         }
 
@@ -336,6 +350,7 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
             # Measured: the sensor is the truth, nothing to declare or learn.
             data.pop(CONF_POWER_MODE, None)
             data.pop(CONF_POWER_LEVELS, None)
+            data.pop(CONF_MATCH_CHANNELS, None)
             return errors, data
 
         mode = data.get(CONF_POWER_MODE)

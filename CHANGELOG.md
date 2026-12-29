@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New optional **Phases of the appliance** field (shown when several phases or circuits are measured): a step only matches the appliance when most of its power is on those phases, which tells apart appliances of similar power on different phases. It is filled in when you assign a discovered load that sits on a single phase. Empty keeps today's behaviour (issue #25).
 - New optional **Report delay of the entity (s)** for an appliance with an on/off entity and a declared power: for an entity that reports late (one derived from the loads, or polled in the cloud). When the entity changes, WattSplit looks back that long for the one unexplained step of the right sign and size and takes it as the change, so the step is no longer offered as an unknown load and the run starts at the step. With more than one fitting step it takes none. Without the setting nothing changes (issue #27).
 ## 0.6.1 - 2026-12-29
 

@@ -85,6 +85,9 @@ class DeviceSpec:
     # How long after the power changes the on/off entity reports it (an entity
     # derived from the loads, or polled in the cloud). 0 = at once.
     state_delay_s: float = 0.0
+    # Channels (phases) the appliance is on. A step only matches it when most of
+    # its power is on them; empty = no restriction.
+    match_channels: tuple[str, ...] = ()
 
     @property
     def is_variable(self) -> bool:

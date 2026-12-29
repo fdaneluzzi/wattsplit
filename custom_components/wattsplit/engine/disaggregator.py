@@ -287,6 +287,23 @@ class Disaggregator:
                 edge = Edge(edge.ts, sum(p for _, p in rest), edge.seen_ts, rest)
         return self._attribute(edge, discover)
 
+    _CHANNEL_SHARE = 0.6  # of a step's power that must be on the appliance's channels
+
+    @classmethod
+    def _on_its_channels(cls, spec: DeviceSpec, edge: Edge) -> bool:
+        """Whether a step is where the appliance is: most of its power on its channels.
+
+        Without a channel selection, or a step with no per-channel breakdown, there is
+        nothing to tell and the step is let through.
+        """
+        if not spec.match_channels or not edge.parts:
+            return True
+        whole = sum(abs(p) for _, p in edge.parts)
+        if whole <= 0:
+            return True
+        mine = sum(abs(p) for c, p in edge.parts if c in spec.match_channels)
+        return mine >= cls._CHANNEL_SHARE * whole
+
     def _attribute(self, edge: Edge, discover: bool) -> str | None:
         """Return the device id the edge was attributed to, if any.
 
@@ -298,12 +315,14 @@ class Disaggregator:
         claims = [
             (err, dev)
             for dev in self._state.values()
-            if (err := dev.offer(edge)) is not None
+            if self._on_its_channels(dev.spec, edge) and (err := dev.offer(edge)) is not None
         ]
 
         # (device, new level, relative error, restarts a run whose fall was missed)
         hits: list[tuple[LatentDevice, float, float, bool]] = []
         for dev in self._latent.values():
+            if not self._on_its_channels(dev.spec, edge):
+                continue
             m = dev.match(edge.delta_w)
             if m:
                 hits.append((dev, m[0], m[1], False))

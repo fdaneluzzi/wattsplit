@@ -27,6 +27,7 @@ from .const import (
     CONF_CYCLE_LEVELS,
     CONF_ENERGY_ENTITY,
     CONF_EVIDENCE,
+    CONF_MATCH_CHANNELS,
     CONF_MIN_STEP,
     CONF_PARENT,
     CONF_PHASE,
@@ -801,14 +802,31 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             raise ServiceValidationError(
                 "Candidates can only be assigned to latent appliances"
             )
+        subentry = self.config_entry.subentries[device_id]
+        prefill: dict[str, Any] = {}
+        if not subentry.data.get(CONF_MATCH_CHANNELS) and (
+            channel := self._single_channel_of(level_w)
+        ):
+            prefill[CONF_MATCH_CHANNELS] = [channel]  # issue #25: it can be told by phase
         levels = self.diss.assign_candidate(device_id, level_w)
         self._persist(
             device_id,
             **{
                 CONF_POWER_MODE: PowerMode.KNOWN.value,
                 CONF_POWER_LEVELS: format_levels(tuple(round(level) for level in levels)),
+                **prefill,
             },
         )
+
+    def _single_channel_of(self, level_w: float) -> str | None:
+        """The one phase / circuit almost all of a discovered load's power is on, if any."""
+        found = [c for c in self.diss.candidates() if abs(c.level_w - level_w) <= 0.1 * level_w]
+        if not found:
+            return None
+        nearest = min(found, key=lambda c: abs(c.level_w - level_w))
+        if nearest.channels and nearest.channels[0][1] >= 0.8 and nearest.channels[0][0] != TOTAL:
+            return nearest.channels[0][0]
+        return None
 
     # -- diagnostics ------------------------------------------------------------------------
 

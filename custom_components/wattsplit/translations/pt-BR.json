@@ -48,7 +48,8 @@
             "energy_entity": "Contador de energia (opcional)",
             "phase_entity": "Fase / circuito (opcional)",
             "parent_appliance": "Aparelho pai (opcional)",
-            "state_delay_s": "Atraso da entidade (s, opcional)"
+            "state_delay_s": "Atraso da entidade (s, opcional)",
+            "match_channels": "Fases do aparelho (opcional)"
           },
           "data_description": {
             "state_entity": "Opcional. Permite aprender a potência do aparelho a partir de quando ele liga e desliga.",
@@ -58,7 +59,8 @@
             "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta.",
             "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado e deixe vazio para um aparelho em várias fases (trifásico ou bifásico). Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai.",
             "parent_appliance": "Só para um aparelho medido atrás de outro aparelho medido (as tomadas de uma régua atrás de uma tomada medida). A leitura do pai já inclui este aparelho, então ele não é subtraído duas vezes.",
-            "state_delay_s": "Só se a entidade liga/desliga avisa com atraso, por exemplo uma derivada das cargas ou consultada na nuvem. Quantos segundos depois da mudança real de potência ela muda de estado. O WattSplit procura esse tempo para trás pelo degrau que pertence à mudança; se mais de um degrau servir, não usa nenhum. Precisa de uma potência declarada. Deixe vazio para uma entidade que avisa na hora."
+            "state_delay_s": "Só se a entidade liga/desliga avisa com atraso, por exemplo uma derivada das cargas ou consultada na nuvem. Quantos segundos depois da mudança real de potência ela muda de estado. O WattSplit procura esse tempo para trás pelo degrau que pertence à mudança; se mais de um degrau servir, não usa nenhum. Precisa de uma potência declarada. Deixe vazio para uma entidade que avisa na hora.",
+            "match_channels": "Só quando você mede várias fases ou circuitos. Um degrau só vale para este aparelho quando a maior parte da potência está nas fases escolhidas aqui, o que separa aparelhos de potência parecida em fases diferentes. Vazio: qualquer fase. É preenchido quando você atribui uma carga descoberta que está em uma única fase."
           }
         },
         "reconfigure": {
@@ -72,12 +74,14 @@
             "energy_entity": "Contador de energia (opcional)",
             "phase_entity": "Fase / circuito (opcional)",
             "parent_appliance": "Aparelho pai (opcional)",
-            "state_delay_s": "Atraso da entidade (s, opcional)"
+            "state_delay_s": "Atraso da entidade (s, opcional)",
+            "match_channels": "Fases do aparelho (opcional)"
           },
           "data_description": {
             "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta.",
             "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado e deixe vazio para um aparelho em várias fases (trifásico ou bifásico). Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai.",
-            "state_delay_s": "Só se a entidade liga/desliga avisa com atraso, por exemplo uma derivada das cargas ou consultada na nuvem. Quantos segundos depois da mudança real de potência ela muda de estado. O WattSplit procura esse tempo para trás pelo degrau que pertence à mudança; se mais de um degrau servir, não usa nenhum. Precisa de uma potência declarada. Deixe vazio para uma entidade que avisa na hora."
+            "state_delay_s": "Só se a entidade liga/desliga avisa com atraso, por exemplo uma derivada das cargas ou consultada na nuvem. Quantos segundos depois da mudança real de potência ela muda de estado. O WattSplit procura esse tempo para trás pelo degrau que pertence à mudança; se mais de um degrau servir, não usa nenhum. Precisa de uma potência declarada. Deixe vazio para uma entidade que avisa na hora.",
+            "match_channels": "Só quando você mede várias fases ou circuitos. Um degrau só vale para este aparelho quando a maior parte da potência está nas fases escolhidas aqui, o que separa aparelhos de potência parecida em fases diferentes. Vazio: qualquer fase. É preenchido quando você atribui uma carga descoberta que está em uma única fase."
           }
         }
       },
