@@ -180,6 +180,14 @@
       },
       "base_load": {
         "name": "Grundlast"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "In Ordnung",
+          "attention": "Braucht Aufmerksamkeit",
+          "setup": "Einrichten"
+        }
       }
     },
     "binary_sensor": {

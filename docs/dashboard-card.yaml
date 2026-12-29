@@ -1,0 +1,26 @@
+# A ready-made dashboard card for WattSplit. Paste it in a dashboard:
+# Edit dashboard > Add card > Manual (the YAML box).
+# Entity ids follow the language of your Home Assistant; adjust the names if yours differ.
+type: vertical-stack
+cards:
+  - type: markdown
+    title: WattSplit
+    content: >
+      **Status:** {{ states('sensor.wattsplit_status') }}
+
+      {% set steps = state_attr('sensor.wattsplit_status', 'next_steps') or [] %}
+      {% for step in steps %}
+      - {{ step }}
+      {% endfor %}
+  - type: entities
+    entities:
+      - entity: sensor.wattsplit_house_power
+      - entity: sensor.wattsplit_untracked_power
+      - entity: sensor.wattsplit_base_load
+      - entity: sensor.wattsplit_discovered_loads
+      - entity: sensor.wattsplit_estimate_error
+  - type: history-graph
+    hours_to_show: 24
+    entities:
+      - sensor.wattsplit_house_power
+      - sensor.wattsplit_untracked_power

@@ -180,6 +180,14 @@
       },
       "base_load": {
         "name": "Consumo de base"
+      },
+      "status": {
+        "name": "Situação",
+        "state": {
+          "ok": "Tudo certo",
+          "attention": "Precisa de atenção",
+          "setup": "Configurar"
+        }
       }
     },
     "binary_sensor": {

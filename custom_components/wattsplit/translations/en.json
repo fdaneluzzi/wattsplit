@@ -180,6 +180,14 @@
       },
       "base_load": {
         "name": "Base load"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "OK",
+          "attention": "Needs attention",
+          "setup": "Set up"
+        }
       }
     },
     "binary_sensor": {

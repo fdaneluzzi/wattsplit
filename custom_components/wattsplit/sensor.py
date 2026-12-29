@@ -43,6 +43,7 @@ async def async_setup_entry(
             BaseLoadSensor(coordinator),
             CandidatesSensor(coordinator),
             AccuracyCheckSensor(coordinator),
+            StatusSensor(coordinator),
         ]
     )
 
@@ -259,6 +260,27 @@ class AccuracyCheckSensor(GlobalEntity, SensorEntity):
             "appliances": data.validation,
             "counter_vs_channels": data.cross_checks,
         }
+
+
+class StatusSensor(GlobalEntity, SensorEntity):
+    """Is WattSplit set up well, and what to do next, in plain words."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["ok", "attention", "setup"]
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: WattSplitCoordinator) -> None:
+        super().__init__(coordinator, "status")
+
+    @property
+    def native_value(self) -> str | None:
+        status = self.coordinator.data.status
+        return None if status is None else status.state
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        status = self.coordinator.data.status
+        return {} if status is None else status.as_attributes()
 
 
 # -- appliances ---------------------------------------------------------------
