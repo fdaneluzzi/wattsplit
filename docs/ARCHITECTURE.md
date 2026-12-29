@@ -123,6 +123,12 @@ otherwise they stay evidence. Several of any role are fine.
 | Two utility meters, a sub-board | several `grid` | each its own channel |
 | An appliance fed entirely by an inverter | `generation` | with an on/off entity: its power is learned from the inverter's response, if it runs at least `shortest_run_s` of that channel (~3.6 min at 61 s). With a declared power and no entity: detected from steps on the inverter, delayed by ~1.5 reports |
 
+**Inverters at night.** Many inverters are unavailable without sun instead of
+reporting 0 W. A generation sensor with no fresh reading counts as 0 W while the
+sun is down, or if its last reading was next to nothing (`engine/generation.py`).
+In daylight a missing inverter still makes the consumption unavailable: calling
+it 0 W would understate the house.
+
 **Evidence channels.** Generation and battery sensors are never searched for
 loads: a cloud steps an inverter exactly as a load would. For a state device
 each is judged on its own against the device's on/off changes (median change

@@ -12,6 +12,7 @@ from .debounce import StateDebouncer
 from .detector import GlitchFilter, MultiChannelDetector, StepDetector
 from .disaggregator import Disaggregator
 from .discovery import Candidate, Discoverer
+from .generation import IdleGeneration
 from .models import DeviceSpec, Edge, Estimate, PowerMode, Toggle
 from .plan import (
     TOTAL,
@@ -45,6 +46,7 @@ __all__ = [
     "EdgeLog",
     "Estimate",
     "GlitchFilter",
+    "IdleGeneration",
     "MultiChannelDetector",
     "Plan",
     "PowerMode",

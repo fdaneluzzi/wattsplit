@@ -60,6 +60,7 @@ from .engine import (
     EdgeLog,
     Estimate,
     GlitchFilter,
+    IdleGeneration,
     MultiChannelDetector,
     Plan,
     PowerMode,
@@ -180,6 +181,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._reported_at: dict[str, float] = {}
         self._house_filter = GlitchFilter()
         self._house_good: float | None = None
+        self._idle_generation = IdleGeneration()
 
         self._plan: Plan | None = None
         # assisted identification: (device id, start ts, steps seen since) or None
@@ -568,13 +570,23 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         if house_clean is not None:
             self._house_good = house_clean
 
+        generation = {
+            sensor: self._idle_generation.read(
+                sensor, self._read(sensor, now), self.hass.states.is_state("sun.sun", "below_horizon")
+            )
+            for sensor in src.generation
+        }
+
+        def read(sensor: str) -> float | None:
+            return generation[sensor] if sensor in generation else self._read(sensor, now)
+
         def detect_read(sensor: str) -> float | None:
-            return house_clean if sensor == src.house else self._read(sensor, now)
+            return house_clean if sensor == src.house else read(sensor)
 
         def show_read(sensor: str) -> float | None:
             if sensor == src.house:
                 return None if house_raw is None else self._house_good
-            return self._read(sensor, now)
+            return read(sensor)
 
         house = consumption_w(src, show_read)
         self._base.add(now, house)
