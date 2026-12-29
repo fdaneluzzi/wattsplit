@@ -104,3 +104,20 @@ def pick_counter(siblings: Iterable[str], dashboard_counter: str) -> str:
         if entity_id.endswith("_energy_today") and entity_id.startswith("sensor."):
             return entity_id
     return dashboard_counter
+
+
+def pick_power_sensor(described: Iterable[tuple[str, Mapping[str, Any]]]) -> str | None:
+    """The power sensor of a device, from its ``(entity_id, attributes)`` pairs.
+
+    Only a device with exactly one sensor of device class power in W or kW is
+    matched: with two, which one is the appliance cannot be told, and a wrong
+    guess would be subtracted from the house signal.
+    """
+    found = [
+        entity_id
+        for entity_id, attributes in described
+        if entity_id.startswith("sensor.")
+        and attributes.get("device_class") == "power"
+        and attributes.get("unit_of_measurement") in ("W", "kW")
+    ]
+    return found[0] if len(found) == 1 else None

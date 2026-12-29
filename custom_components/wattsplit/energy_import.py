@@ -23,7 +23,7 @@ from .const import (
     DOMAIN,
     SUBENTRY_APPLIANCE,
 )
-from .engine.states import pick_counter, pick_state_entity
+from .engine.states import pick_counter, pick_power_sensor, pick_state_entity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -120,11 +120,19 @@ def appliances_from_dashboard(
         if counter in taken or state_entity in taken or device.counter in taken:
             continue
         taken.update((counter, state_entity, device.counter))
+        # A device that already measures its power is metered, not estimated: link
+        # that sensor alone (no counter to replay from history, issue #22).
+        power = pick_power_sensor(
+            (entity_id, attributes) for entity_id, _state, attributes in described
+        )
+        data = (
+            {CONF_POWER_ENTITY: power}
+            if power
+            else {CONF_STATE_ENTITY: state_entity, CONF_ENERGY_ENTITY: counter}
+        )
         new.append(
             ConfigSubentry(
-                data=MappingProxyType(
-                    {CONF_STATE_ENTITY: state_entity, CONF_ENERGY_ENTITY: counter}
-                ),
+                data=MappingProxyType(data),
                 subentry_type=SUBENTRY_APPLIANCE,
                 title=device.name,
                 unique_id=device.counter,

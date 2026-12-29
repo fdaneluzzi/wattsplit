@@ -30,6 +30,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+TOTAL = "total"  # the whole home, when steps are not searched in each channel
+
 
 @dataclass(frozen=True, slots=True)
 class Sources:
@@ -184,3 +186,42 @@ def metered_total(values: dict[str, float], parents: dict[str, str]) -> float:
         if parent in values:
             inside[parent] = inside.get(parent, 0.0) + value
     return sum(max(0.0, value - inside.get(device_id, 0.0)) for device_id, value in values.items())
+
+
+def metered_phases(
+    devices: list[str], parents: dict[str, str], phase_of: dict[str, str]
+) -> dict[str, str]:
+    """The phase or circuit of each metered appliance, where the user told it.
+
+    An appliance behind another metered one is on the phase of the outermost of
+    them that names one.
+    """
+    out: dict[str, str] = {}
+    for device_id in devices:
+        seen: set[str] = set()
+        current: str | None = device_id
+        while current is not None and current not in seen:
+            seen.add(current)
+            if current in phase_of:
+                out[device_id] = phase_of[current]
+            current = parents.get(current)
+    return out
+
+
+def metered_by_channel(
+    values: dict[str, float],
+    parents: dict[str, str],
+    phases: dict[str, str],
+    channels: tuple[str, ...],
+) -> dict[str, float]:
+    """What to take off each detection channel for the metered appliances.
+
+    With a single channel every metered appliance is inside it. With several, an
+    appliance is taken off the one in ``phases``, and off none if that is unknown.
+    """
+    if len(channels) == 1:
+        return {channels[0]: metered_total(values, parents)}
+    return {
+        c: metered_total({d: v for d, v in values.items() if phases.get(d) == c}, parents)
+        for c in channels
+    }

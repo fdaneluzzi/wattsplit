@@ -29,11 +29,14 @@ from .const import (
     CONF_EVIDENCE,
     CONF_MIN_STEP,
     CONF_PARENT,
+    CONF_PHASE,
     CONF_POWER_ENTITY,
     CONF_POWER_LEVELS,
     CONF_POWER_MODE,
     CONF_SAMPLE_INTERVAL,
     CONF_STATE_ENTITY,
+    COUNTER_LOG_AFTER_CHANGE_S,
+    COUNTER_LOG_GAP_S,
     DEBOUNCE_S,
     DEFAULT_MIN_STEP_W,
     DEFAULT_SAMPLE_INTERVAL_S,
@@ -51,13 +54,16 @@ from .const import (
     SUBENTRY_APPLIANCE,
 )
 from .engine import (
+    TOTAL,
     BaseLoad,
     Candidate,
     CaptureError,
+    CounterThinner,
     Disaggregator,
     EdgeLog,
     Estimate,
     GlitchFilter,
+    IdleGeneration,
     MultiChannelDetector,
     Plan,
     PowerMode,
@@ -70,6 +76,8 @@ from .engine import (
     channel_values,
     choose_plan,
     consumption_w,
+    metered_by_channel,
+    metered_phases,
     metered_total,
     replay,
     timing_for,
@@ -86,6 +94,9 @@ from .helpers import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Label of the phase / circuit line in Repairs, by language; English otherwise.
+_CHANNEL_LABELS = {"de": "Phase / Stromkreis", "pt": "Fase / circuito"}
 
 type WattSplitConfigEntry = ConfigEntry[WattSplitCoordinator]
 
@@ -130,6 +141,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._state_entities: dict[str, list[str]] = {}  # entity_id -> device ids
         self._measured: dict[str, str] = {}  # device id -> power entity
         self._parent: dict[str, str] = {}  # metered device id -> metered device that includes it
+        phase_of: dict[str, str] = {}  # metered device id -> phase / circuit sensor it is on
         for sub in entry.subentries.values():
             if state_entity := sub.data.get(CONF_STATE_ENTITY):
                 if not sub.data.get(CONF_POWER_ENTITY):
@@ -140,6 +152,9 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 self._measured[sub.subentry_id] = power_entity
                 if parent := sub.data.get(CONF_PARENT):
                     self._parent[sub.subentry_id] = parent
+                if phase := sub.data.get(CONF_PHASE):
+                    phase_of[sub.subentry_id] = phase
+        self._phase = metered_phases(list(self._measured), self._parent, phase_of)
 
         # An appliance with both an on/off entity and a power sensor is ground
         # truth: the engine is scored on it as if the power sensor did not exist.
@@ -172,6 +187,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._reported_at: dict[str, float] = {}
         self._house_filter = GlitchFilter()
         self._house_good: float | None = None
+        self._idle_generation = IdleGeneration()
 
         self._plan: Plan | None = None
         # assisted identification: (device id, start ts, steps seen since) or None
@@ -189,6 +205,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._debouncer = StateDebouncer(DEBOUNCE_S)
         self._issue_ids: set[str] = set()
         self._base = BaseLoad()
+        self._thinner = CounterThinner(COUNTER_LOG_GAP_S, COUNTER_LOG_AFTER_CHANGE_S)
         self._snoozes = Snoozes()
         self._snooze_store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}.snoozed"
@@ -204,10 +221,11 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         await self.hass.async_add_executor_job(self.log.prune, cutoff)
         stored = await self._snooze_store.async_load()
         self._snoozes = Snoozes.from_list((stored or {}).get("snoozed"))
-        try:
-            await self._async_bootstrap_history()
-        except Exception:  # noqa: BLE001 - history is a bonus, it must never stop setup
-            _LOGGER.warning("Could not learn from the recorder history", exc_info=True)
+        # Reading and copying the recorder's history can take a while on a busy
+        # system, so it never holds up Home Assistant's startup (issue #22).
+        self.config_entry.async_create_background_task(
+            self.hass, self._async_bootstrap_in_background(), f"{DOMAIN}_bootstrap_history"
+        )
         # Edges seen on generation / battery sensors never enter the discovery
         # inbox (a cloud steps an inverter like a load would).
         restricted = frozenset(
@@ -289,8 +307,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             return None
         return power_w(state)
 
-    def _read_measured_w(self, now: float) -> float:
-        """What the metered appliances draw, each watt counted once.
+    def _read_measured(self, now: float) -> dict[str, float]:
+        """What each metered appliance reads; ``metered_total`` counts each watt once.
 
         A metered appliance can sit inside another one (a metered plug feeding a
         power strip with metered outlets, issue #8). The parent's reading already
@@ -303,13 +321,19 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             value = self._read(entity_id, now)
             if value is not None and value > 0:
                 values[device_id] = value
-        return metered_total(values, self._parent)
+        return values
 
     # -- timing ---------------------------------------------------------------------
 
     def _channel_timing(self, plan: Plan) -> dict[str, Timing]:
         """Windows for every channel, from that channel's own reporting rate."""
         wanted = {c: list(plan.sensors_of(c)) for c in plan.detect}
+        if self._search_total(plan):
+            wanted[TOTAL] = (
+                [self.sources.house]
+                if self.sources.house
+                else [s for c in plan.detect for s in plan.sensors_of(c)]
+            )
         wanted.update({e: [e] for e in plan.evidence})
         out = {}
         for channel, sensors in wanted.items():
@@ -317,10 +341,22 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             out[channel] = timing_for(max(periods) if periods else None, self._interval)
         return out
 
+    def _search_total(self, plan: Plan) -> bool:
+        """Whether steps are searched in the whole-home total, not in each channel.
+
+        Only the user knows which phase a metered appliance is on. Until every one
+        has its phase, the total is the only signal they can all be subtracted from;
+        in a single phase their own steps would look like unknown loads.
+        """
+        return len(plan.detect) > 1 and any(
+            self._phase.get(d) not in plan.detect for d in self._measured
+        )
+
     def _retime(self, plan: Plan) -> None:
         """(Re)build the detectors when the plan or the measured rates change."""
         new = self._channel_timing(plan)
         old_plan, old = self._plan, self._chan_timing
+        searched = (TOTAL,) if self._search_total(plan) else plan.detect
 
         def moved(names: tuple[str, ...]) -> bool:
             return any(
@@ -345,7 +381,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                     )
 
         rebuild_main = (
-            old_plan is None or plan.detect != old_plan.detect or moved(plan.detect)
+            old_plan is None or plan.detect != old_plan.detect or moved(searched)
         )
         rebuild_evidence = (
             old_plan is None
@@ -353,7 +389,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             or moved(plan.evidence)
         )
         if rebuild_main:
-            self.detector = self._build_detector(plan.detect, new)
+            self.detector = self._build_detector(searched, new)
         if rebuild_evidence:
             self.evidence_detector = (
                 self._build_detector(plan.evidence, new) if plan.evidence else None
@@ -408,6 +444,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         """A state change that held: tell the engine, the validators and the log."""
         for device_id in self._state_entities.get(entity_id, []):
             self.diss.on_state(device_id, on, ts)
+            self._thinner.note_change(device_id, ts)
             if self.log is not None:
                 self.config_entry.async_create_background_task(
                     self.hass,
@@ -424,7 +461,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         ts = event.time_fired.timestamp()
         for device_id in self._counter_entities[entity_id]:
             self.diss.on_counter(device_id, ts, wh)
-            if self.log is not None:
+            if self.log is not None and self._thinner.keep(device_id, ts):
                 self.config_entry.async_create_background_task(
                     self.hass,
                     self._async_log_counter(ts, device_id, wh),
@@ -435,7 +472,18 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         if self.log is not None:
             await self.hass.async_add_executor_job(self.log.add_counter, ts, device_id, wh)
 
-    async def _async_bootstrap_history(self) -> None:
+    async def _async_bootstrap_in_background(self) -> None:
+        try:
+            copied = await self._async_bootstrap_history()
+        except Exception:  # noqa: BLE001 - history is a bonus, it must never stop WattSplit
+            _LOGGER.warning("Could not learn from the recorder history", exc_info=True)
+            return
+        if copied:
+            # Replay the log again, now that it holds the history. Appliances that
+            # got rows are known from now on, so this happens once.
+            self.hass.config_entries.async_schedule_reload(self.config_entry.entry_id)
+
+    async def _async_bootstrap_history(self) -> int:
         """Start from the recorder's history instead of from nothing.
 
         For every appliance with an energy counter that the log has never seen,
@@ -443,7 +491,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         into the log, so the very first replay already has an estimate.
         """
         if self.log is None or not self._counter_of or "recorder" not in self.hass.config.components:
-            return
+            return 0
         log = self.log
         known = {device for _, device, _ in await self.hass.async_add_executor_job(log.counters)}
         wanted = {
@@ -452,7 +500,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             if d not in known
         }
         if not wanted:
-            return
+            return 0
         from homeassistant.components.recorder import get_instance
         from homeassistant.components.recorder.history import get_significant_states
 
@@ -466,7 +514,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             )
         except Exception:  # noqa: BLE001 - history is a bonus, never fatal
             _LOGGER.debug("Could not read the recorder history", exc_info=True)
-            return
+            return 0
 
         rows_state: list[tuple[float, str, bool]] = []
         rows_counter: list[tuple[float, str, float]] = []
@@ -483,13 +531,29 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 if wh is not None:
                     rows_counter.append((state.last_updated.timestamp(), device_id, wh))
 
+        # One reading a minute, plus the ones right after an on/off change, in
+        # a single transaction: a plug that reports every second holds hundreds of
+        # thousands of rows in ten days (issue #22).
+        thinner = CounterThinner(COUNTER_LOG_GAP_S, COUNTER_LOG_AFTER_CHANGE_S)
+        timeline = sorted(
+            [(ts, 0, d, on) for ts, d, on in rows_state]
+            + [(ts, 1, d, wh) for ts, d, wh in rows_counter]
+        )
+        kept_state: list[tuple[float, str, bool]] = []
+        kept_counter: list[tuple[float, str, float]] = []
+        for ts, kind, device_id, value in timeline:
+            if kind == 0:
+                thinner.note_change(device_id, ts)
+                kept_state.append((ts, device_id, value))
+            elif thinner.keep(device_id, ts):
+                kept_counter.append((ts, device_id, value))
+
         def write() -> None:
-            for ts, device_id, on in sorted(rows_state):
-                log.add_state(ts, device_id, on)
-            for ts, device_id, wh in sorted(rows_counter):
-                log.add_counter(ts, device_id, wh)
+            log.add_states(kept_state)
+            log.add_counters(kept_counter)
 
         await self.hass.async_add_executor_job(write)
+        return len(kept_state) + len(kept_counter)
         _LOGGER.debug(
             "Bootstrapped %d state changes and %d counter readings from history",
             len(rows_state), len(rows_counter),
@@ -542,20 +606,32 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         if house_clean is not None:
             self._house_good = house_clean
 
+        generation = {
+            sensor: self._idle_generation.read(
+                sensor, self._read(sensor, now), self.hass.states.is_state("sun.sun", "below_horizon")
+            )
+            for sensor in src.generation
+        }
+
+        def read(sensor: str) -> float | None:
+            return generation[sensor] if sensor in generation else self._read(sensor, now)
+
         def detect_read(sensor: str) -> float | None:
-            return house_clean if sensor == src.house else self._read(sensor, now)
+            return house_clean if sensor == src.house else read(sensor)
 
         def show_read(sensor: str) -> float | None:
             if sensor == src.house:
                 return None if house_raw is None else self._house_good
-            return self._read(sensor, now)
+            return read(sensor)
 
         house = consumption_w(src, show_read)
         self._base.add(now, house)
         readings = channel_values(plan, src, detect_read)
-        measured = self._read_measured_w(now)
-        if len(plan.detect) == 1:  # a metered appliance is inside the one signal
-            readings = {c: v - measured for c, v in readings.items()}
+        metered = self._read_measured(now)
+        measured = metered_total(metered, self._parent)
+        unsubtracted = readings
+        inside = metered_by_channel(metered, self._parent, self._phase, plan.detect)
+        readings = {c: v - inside[c] for c, v in readings.items()}
         if house is None or not readings:
             self.detector.reset()
             return WattSplitData(available=False, dt_s=dt)
@@ -566,16 +642,17 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 await self.hass.async_add_executor_job(self.log.add_toggle, toggle)
         if self._validators:
             # The shadow engine must still see the metered appliances' consumption.
-            unsubtracted = (
-                {ch: v + measured for ch, v in readings.items()}
-                if len(plan.detect) == 1
-                else readings
-            )
             for device_id, validator in self._validators.items():
                 truth = self._read(self._measured[device_id], now)
                 validator.on_sample(now, {**unsubtracted, **evidence}, truth)
 
-        edge = self.detector.update(now, readings)
+        steps = readings
+        if self._search_total(plan):  # what the untracked power is made of
+            total = house_clean  # the channels may be only some circuits of the house
+            if not src.house and len(unsubtracted) == len(plan.detect):
+                total = sum(unsubtracted.values())
+            steps = {TOTAL: total - measured} if total is not None else {}
+        edge = self.detector.update(now, steps)
         if edge is not None and self._capture is not None and len(self._capture[2]) < MAX_CAPTURE_STEPS:
             self._capture[2].append((edge.ts, edge.delta_w))
         if edge is not None:
@@ -646,12 +723,15 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         plan = self._plan
         if plan is None or len(plan.detect) < 2 or not candidate.channels:
             return ""
+        if any(channel == TOTAL for channel, _ in candidate.channels):
+            return ""  # found in the sum: the phase is not known
         parts = []
         for channel, share in candidate.channels:
             state = self.hass.states.get(channel)
             name = (state.name if state else None) or channel
             parts.append(f"{name} ({share * 100:.0f}%)" if len(candidate.channels) > 1 else name)
-        label = "Fase / circuito" if self.hass.config.language.startswith("pt") else "Phase / circuit"
+        language = self.hass.config.language.split("-")[0]
+        label = _CHANNEL_LABELS.get(language, "Phase / circuit")
         return f"{label}: {', '.join(parts)}\n\n"
 
     def _cross_checks(self) -> dict[str, Any]:
@@ -678,7 +758,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             thresholds.update(self.evidence_detector.thresholds())
         return {
             "mode": plan.kind,
-            "detecting_on": list(plan.detect),
+            "detecting_on": [TOTAL] if self._search_total(plan) else list(plan.detect),
             "evidence_only": list(plan.evidence),
             "update_period_s": {
                 e: round(p) for e in self._tracked_entities() if (p := self._period(e))
@@ -925,6 +1005,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 "members": {c: list(s) for c, s in plan.members},
                 "evidence": list(plan.evidence),
             },
+            "metered_phase": dict(self._phase),
             "update_period_s": {e: self._period(e) for e in self._tracked_entities()},
             "timing": {
                 c: {

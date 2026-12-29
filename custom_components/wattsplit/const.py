@@ -27,6 +27,7 @@ CONF_STATE_ENTITY = "state_entity"
 CONF_ENERGY_ENTITY = "energy_entity"  # the appliance's own cumulative energy counter
 CONF_POWER_ENTITY = "power_entity"
 CONF_PARENT = "parent_appliance"  # a metered appliance whose own reading includes this one
+CONF_PHASE = "phase_entity"  # the phase / circuit sensor a metered appliance is seen on
 CONF_POWER_MODE = "power_mode"
 CONF_POWER_LEVELS = "power_levels"
 
@@ -35,6 +36,8 @@ DEFAULT_MIN_STEP_W = 100  # floor; each channel raises it to clear its own noise
 NOISE_K = 4.0
 
 LOG_RETENTION_DAYS = 90
+COUNTER_LOG_GAP_S = 60.0  # at most one logged counter reading per appliance per gap...
+COUNTER_LOG_AFTER_CHANGE_S = 120.0  # ...except right after an on/off change
 HISTORY_DAYS = 10  # how far back to learn from the recorder when starting
 MAX_ENERGY_STEP_S = 60  # never integrate more than this per tick (clock jumps)
 STALE_AFTER_S = 900  # an input that has not reported for this long is unavailable

@@ -99,6 +99,16 @@ class EdgeLog:
                 (ts, device_id, value_wh),
             )
 
+    def add_states(self, rows: list[tuple[float, str, bool]]) -> None:
+        """Many state changes in one transaction (a single commit, all or nothing)."""
+        with self._lock, self._db:
+            self._db.executemany("INSERT INTO state_events VALUES (?, ?, ?)", rows)
+
+    def add_counters(self, rows: list[tuple[float, str, float]]) -> None:
+        """Many counter readings in one transaction (a single commit, all or nothing)."""
+        with self._lock, self._db:
+            self._db.executemany("INSERT INTO counter_samples VALUES (?, ?, ?)", rows)
+
     def counters(self, since: float = 0.0) -> list[tuple[float, str, float]]:
         with self._lock:
             return self._db.execute(

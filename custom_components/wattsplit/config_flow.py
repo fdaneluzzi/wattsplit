@@ -29,6 +29,7 @@ from .const import (
     CONF_LOADS,
     CONF_MIN_STEP,
     CONF_PARENT,
+    CONF_PHASE,
     CONF_POWER_ENTITY,
     CONF_POWER_LEVELS,
     CONF_POWER_MODE,
@@ -222,6 +223,8 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
             errors, data = self._validate(user_input)
             if (error := self._parent_error(data)) and not errors:
                 errors[CONF_PARENT] = error
+            if data.get(CONF_PHASE) and not data.get(CONF_POWER_ENTITY) and not errors:
+                errors[CONF_PHASE] = "phase_needs_power"
             if not errors:
                 name = user_input["name"].strip()
                 if step_id == "reconfigure":
@@ -250,6 +253,7 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
                     )
                 ),
                 vol.Optional(CONF_POWER_LEVELS): selector.TextSelector(),
+                **self._phase_field(),
                 **self._parent_field(),
             }
         )
@@ -258,6 +262,18 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
             data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
         )
+
+    def _phase_field(self) -> dict:
+        """Which phase / circuit a metered appliance is on; only asked if there are several."""
+        sources = sources_from_entry(self._get_entry())
+        channels = sources.load or (() if sources.house else sources.grid)
+        if len(channels) < 2:
+            return {}
+        return {
+            vol.Optional(CONF_PHASE): selector.EntitySelector(
+                selector.EntitySelectorConfig(include_entities=list(channels))
+            )
+        }
 
     def _metered_others(self) -> dict[str, str]:
         """Appliances with a power sensor, other than this one: id -> name."""

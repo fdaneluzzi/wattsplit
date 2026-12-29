@@ -69,6 +69,12 @@ escape hatch; it is not the plan.
    has its own configurable **lag** (§6).
 2. **Subtract measured devices** to get the *residual*. Detection runs on the
    residual, so a metered A/C no longer pollutes the search for the shower.
+   With several detection channels an appliance is subtracted from the phase or
+   circuit the user picked for it (`metered_by_channel`). As long as one has none,
+   steps are searched in the `house` sensor, or else in the sum of the channels,
+   from which all of them can be subtracted; learning from on/off changes still looks at each channel.
+   An appliance on several phases gets none: one meter does not tell how its
+   power is divided between them, and a wrong split would leave false steps.
 3. **Detect steps** (`StepDetector`): median of the last `settle_s` vs. the
    median of the preceding `ref_s`; reported only when both windows are flat
    relative to the step. A ramp yields one edge when it settles.
@@ -116,6 +122,12 @@ otherwise they stay evidence. Several of any role are fine.
 | Per-phase / per-circuit load sensors | `load` | every sensor its own channel; a quiet one isolates small appliances |
 | Two utility meters, a sub-board | several `grid` | each its own channel |
 | An appliance fed entirely by an inverter | `generation` | with an on/off entity: its power is learned from the inverter's response, if it runs at least `shortest_run_s` of that channel (~3.6 min at 61 s). With a declared power and no entity: detected from steps on the inverter, delayed by ~1.5 reports |
+
+**Inverters at night.** Many inverters are unavailable without sun instead of
+reporting 0 W. A generation sensor with no fresh reading counts as 0 W while the
+sun is down, or if its last reading was next to nothing (`engine/generation.py`).
+In daylight a missing inverter still makes the consumption unavailable: calling
+it 0 W would understate the house.
 
 **Evidence channels.** Generation and battery sensors are never searched for
 loads: a cloud steps an inverter exactly as a load would. For a state device

@@ -15,7 +15,7 @@
         "data_description": {
           "house_entity": "Um sensor de consumo total já pronto. Se informado, é usado como o valor da casa inteira.",
           "grid_entity": "Potência líquida na ligação com a concessionária: positiva ao importar, negativa ao exportar.",
-          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos.",
+          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos. Não liste aqui tomadas medidoras individuais: adicione-as como aparelhos.",
           "generation_entities": "Qualquer coisa que produza energia para a casa. Serve de evidência de onde um aparelho tira a sua potência, nunca para procurar cargas.",
           "battery_entity": "Positivo quando a bateria alimenta a casa, negativo ao carregar."
         }
@@ -46,6 +46,7 @@
             "power_mode": "Modo de potência",
             "power_levels": "Potência (W)",
             "energy_entity": "Contador de energia (opcional)",
+            "phase_entity": "Fase / circuito (opcional)",
             "parent_appliance": "Aparelho pai (opcional)"
           },
           "data_description": {
@@ -54,6 +55,7 @@
             "power_mode": "Conhecida: usa a potência abaixo. Dica: usa como ponto de partida e refina. Aprender: nada declarado. Fixada: um valor aprendido que você congelou.",
             "power_levels": "Um valor, ou vários separados por vírgula (ex.: 3200, 5500 para um chuveiro de duas temperaturas).",
             "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta.",
+            "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado e deixe vazio para um aparelho em várias fases (trifásico ou bifásico). Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai.",
             "parent_appliance": "Só para um aparelho medido atrás de outro aparelho medido (as tomadas de uma régua atrás de uma tomada medida). A leitura do pai já inclui este aparelho, então ele não é subtraído duas vezes."
           }
         },
@@ -66,10 +68,12 @@
             "power_mode": "Modo de potência",
             "power_levels": "Potência (W)",
             "energy_entity": "Contador de energia (opcional)",
+            "phase_entity": "Fase / circuito (opcional)",
             "parent_appliance": "Aparelho pai (opcional)"
           },
           "data_description": {
-            "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta."
+            "energy_entity": "O sensor de energia acumulada do próprio aparelho (Wh ou kWh). É uma medição limpa que o WattSplit usa como ponto de partida e conferência: a energia entre as atualizações dividida pelo tempo em que o aparelho ficou ligado. Pode atualizar só uma vez por hora; basta.",
+            "phase_entity": "Só para um aparelho com sensor de potência quando você mede várias fases ou circuitos. Escolha aquele em que ele está ligado e deixe vazio para um aparelho em várias fases (trifásico ou bifásico). Quando todos esses aparelhos têm a sua fase, o WattSplit procura em cada fase separadamente e encontra cargas menores; até lá, procura na soma delas. Atrás de um aparelho pai pode ficar vazio: vale a fase do aparelho pai."
           }
         }
       },
@@ -80,7 +84,8 @@
         "variable_without_entity": "O modo variável é para um aparelho sem entidade de liga/desliga.",
         "parent_needs_power": "A medição aninhada exige um sensor de potência neste aparelho.",
         "parent_not_metered": "O aparelho pai precisa ter um sensor de potência.",
-        "parent_loop": "O aparelho pai não pode estar dentro deste."
+        "parent_loop": "O aparelho pai não pode estar dentro deste.",
+        "phase_needs_power": "Só é possível definir a fase de um aparelho com sensor de potência."
       },
       "abort": {
         "reconfigure_successful": "Aparelho atualizado."
@@ -108,7 +113,7 @@
         "data_description": {
           "house_entity": "Um sensor de consumo total já pronto. Se informado, é usado como o valor da casa inteira.",
           "grid_entity": "Potência líquida na ligação com a concessionária: positiva ao importar, negativa ao exportar.",
-          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos.",
+          "load_entities": "Potência consumida numa fase, num circuito ou na casa toda, seja qual for a fonte. Cada um é observado separadamente, então um circuito quieto mostra aparelhos pequenos. Não liste aqui tomadas medidoras individuais: adicione-as como aparelhos.",
           "generation_entities": "Qualquer coisa que produza energia para a casa. Serve de evidência de onde um aparelho tira a sua potência, nunca para procurar cargas.",
           "battery_entity": "Positivo quando a bateria alimenta a casa, negativo ao carregar.",
           "evidence": "Sensores que podem carregar parte da potência de um aparelho, como um inversor solar ou uma bateria. Cada um é comparado com o liga/desliga de cada aparelho e só conta se o acompanhar com clareza; a parcela dele é então somada. Eles nunca são usados para procurar cargas, então uma nuvem passando não é confundida com uma. Deixe vazio para usar os sensores de geração e bateria acima quando a detecção usa o sinal da rede.",
