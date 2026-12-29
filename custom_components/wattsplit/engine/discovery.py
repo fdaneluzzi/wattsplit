@@ -91,6 +91,27 @@ class Discoverer:
     def add(self, edge: Edge) -> None:
         self._edges.append(edge)
 
+    def take(
+        self, lo: float, hi: float, rising: bool, near_w: float, band: float
+    ) -> Edge | None:
+        """Remove and return the one unexplained step in ``[lo, hi]`` of this kind.
+
+        The step must have the sign asked for and a size within ``band`` of
+        ``near_w``. When more than one fits it is unclear which belongs to the
+        caller, so none is taken.
+        """
+        fits = [
+            e
+            for e in self._edges
+            if lo <= e.ts <= hi
+            and (e.delta_w > 0) == rising
+            and abs(abs(e.delta_w) - near_w) <= band * near_w
+        ]
+        if len(fits) != 1:
+            return None
+        self._edges.remove(fits[0])
+        return fits[0]
+
     # How different the phases of a rise and of its fall may be (0 = the same share on
     # every channel, 1 = no channel in common). Real runs of one appliance rise and
     # fall on the same channels: on one house, short pump runs had a median of 0.00 and

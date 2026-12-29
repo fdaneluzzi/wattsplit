@@ -34,6 +34,7 @@ from .const import (
     CONF_POWER_LEVELS,
     CONF_POWER_MODE,
     CONF_SAMPLE_INTERVAL,
+    CONF_STATE_DELAY,
     CONF_STATE_ENTITY,
     DEFAULT_MIN_STEP_W,
     DEFAULT_SAMPLE_INTERVAL_S,
@@ -253,6 +254,12 @@ class ApplianceSubentryFlow(ConfigSubentryFlow):
                     )
                 ),
                 vol.Optional(CONF_POWER_LEVELS): selector.TextSelector(),
+                vol.Optional(CONF_STATE_DELAY): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0, max=600, step=1, unit_of_measurement="s",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
                 **self._phase_field(),
                 **self._parent_field(),
             }

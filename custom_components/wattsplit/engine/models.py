@@ -82,6 +82,9 @@ class DeviceSpec:
     # Power levels at which this device's compressor/heater cycles while it is on,
     # confirmed by the user. Steps of this size are its own while it runs.
     cycle_levels_w: tuple[float, ...] = ()
+    # How long after the power changes the on/off entity reports it (an entity
+    # derived from the loads, or polled in the cloud). 0 = at once.
+    state_delay_s: float = 0.0
 
     @property
     def is_variable(self) -> bool:
