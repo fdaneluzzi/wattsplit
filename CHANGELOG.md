@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 - 2026-12-29
 
 - Fix: WattSplit stayed on "Failed to set up" after Home Assistant started when appliances with a very chatty energy counter were imported (issue #22). The history copied from the recorder at the first start was written row by row, one commit each, and held up startup. It is now written in one transaction, in the background, and counter readings are thinned to one a minute (plus the ones right after an on/off change), both there and in the live log.
 - The Energy dashboard import links an appliance's power sensor, when the device has exactly one, instead of the on/off entity and counter: it is metered, so it is not estimated.
