@@ -48,7 +48,8 @@
             "energy_entity": "Energiezähler (optional)",
             "parent_appliance": "Übergeordnetes Gerät (optional)",
             "phase_entity": "Phase / Stromkreis (optional)",
-            "state_delay_s": "Meldeverzögerung der Entität (s, optional)"
+            "state_delay_s": "Meldeverzögerung der Entität (s, optional)",
+            "match_channels": "Phasen des Geräts (optional)"
           },
           "data_description": {
             "state_entity": "Optional. Damit lernt WattSplit die Leistung des Geräts anhand seiner Schaltvorgänge.",
@@ -58,7 +59,8 @@
             "energy_entity": "Der geräteeigene, fortlaufend zählende Energiesensor (Wh oder kWh). Eine saubere Messung, die WattSplit als Ausgangspunkt und zur Gegenprüfung nutzt: Energie zwischen zwei Aktualisierungen geteilt durch die Einschaltdauer des Geräts. Auch eine Aktualisierung pro Stunde reicht aus.",
             "parent_appliance": "Nur für ein gemessenes Gerät hinter einem anderen gemessenen Gerät (zum Beispiel die Steckplätze einer Steckdosenleiste hinter einer messenden Steckdose). Der Messwert des übergeordneten Geräts enthält dieses Gerät bereits, daher wird es nicht doppelt abgezogen.",
             "phase_entity": "Nur für ein Gerät mit Leistungssensor, wenn du mehrere Phasen oder Stromkreise misst. Wähle die Phase, an der es angeschlossen ist, und lass das Feld bei einem Gerät auf mehreren Phasen (Drehstrom oder 240 V) leer. Sobald jedes solche Gerät seine Phase hat, durchsucht WattSplit jede Phase einzeln und findet kleinere Lasten; bis dahin durchsucht es ihre Summe. Hinter einem übergeordneten Gerät kann es leer bleiben: Dann gilt die Phase des übergeordneten Geräts.",
-            "state_delay_s": "Nur wenn die Ein/Aus-Entität verspätet meldet, etwa weil sie aus den Lasten abgeleitet oder über die Cloud abgefragt wird. Wie viele Sekunden nach der tatsächlichen Leistungsänderung sie umschaltet. WattSplit sucht dann so weit zurück nach dem Sprung, der zur Änderung gehört; passen mehrere, wird keiner genommen. Eine angegebene Leistung ist nötig. Leer lassen für eine Entität, die sofort meldet."
+            "state_delay_s": "Nur wenn die Ein/Aus-Entität verspätet meldet, etwa weil sie aus den Lasten abgeleitet oder über die Cloud abgefragt wird. Wie viele Sekunden nach der tatsächlichen Leistungsänderung sie umschaltet. WattSplit sucht dann so weit zurück nach dem Sprung, der zur Änderung gehört; passen mehrere, wird keiner genommen. Eine angegebene Leistung ist nötig. Leer lassen für eine Entität, die sofort meldet.",
+            "match_channels": "Nur wenn du mehrere Phasen oder Stromkreise misst. Ein Sprung zählt nur dann für dieses Gerät, wenn der größte Teil seiner Leistung auf den hier gewählten Phasen liegt. So lassen sich Geräte ähnlicher Leistung auf verschiedenen Phasen unterscheiden. Leer: jede Phase. Wird ausgefüllt, wenn du eine entdeckte Last einer einzelnen Phase zuordnest."
           }
         },
         "reconfigure": {
@@ -72,12 +74,14 @@
             "energy_entity": "Energiezähler (optional)",
             "parent_appliance": "Übergeordnetes Gerät (optional)",
             "phase_entity": "Phase / Stromkreis (optional)",
-            "state_delay_s": "Meldeverzögerung der Entität (s, optional)"
+            "state_delay_s": "Meldeverzögerung der Entität (s, optional)",
+            "match_channels": "Phasen des Geräts (optional)"
           },
           "data_description": {
             "energy_entity": "Der geräteeigene, fortlaufend zählende Energiesensor (Wh oder kWh). Eine saubere Messung, die WattSplit als Ausgangspunkt und zur Gegenprüfung nutzt: Energie zwischen zwei Aktualisierungen geteilt durch die Einschaltdauer des Geräts. Auch eine Aktualisierung pro Stunde reicht aus.",
             "phase_entity": "Nur für ein Gerät mit Leistungssensor, wenn du mehrere Phasen oder Stromkreise misst. Wähle die Phase, an der es angeschlossen ist, und lass das Feld bei einem Gerät auf mehreren Phasen (Drehstrom oder 240 V) leer. Sobald jedes solche Gerät seine Phase hat, durchsucht WattSplit jede Phase einzeln und findet kleinere Lasten; bis dahin durchsucht es ihre Summe. Hinter einem übergeordneten Gerät kann es leer bleiben: Dann gilt die Phase des übergeordneten Geräts.",
-            "state_delay_s": "Nur wenn die Ein/Aus-Entität verspätet meldet, etwa weil sie aus den Lasten abgeleitet oder über die Cloud abgefragt wird. Wie viele Sekunden nach der tatsächlichen Leistungsänderung sie umschaltet. WattSplit sucht dann so weit zurück nach dem Sprung, der zur Änderung gehört; passen mehrere, wird keiner genommen. Eine angegebene Leistung ist nötig. Leer lassen für eine Entität, die sofort meldet."
+            "state_delay_s": "Nur wenn die Ein/Aus-Entität verspätet meldet, etwa weil sie aus den Lasten abgeleitet oder über die Cloud abgefragt wird. Wie viele Sekunden nach der tatsächlichen Leistungsänderung sie umschaltet. WattSplit sucht dann so weit zurück nach dem Sprung, der zur Änderung gehört; passen mehrere, wird keiner genommen. Eine angegebene Leistung ist nötig. Leer lassen für eine Entität, die sofort meldet.",
+            "match_channels": "Nur wenn du mehrere Phasen oder Stromkreise misst. Ein Sprung zählt nur dann für dieses Gerät, wenn der größte Teil seiner Leistung auf den hier gewählten Phasen liegt. So lassen sich Geräte ähnlicher Leistung auf verschiedenen Phasen unterscheiden. Leer: jede Phase. Wird ausgefüllt, wenn du eine entdeckte Last einer einzelnen Phase zuordnest."
           }
         }
       },
