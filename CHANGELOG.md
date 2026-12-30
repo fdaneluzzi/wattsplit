@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Status checks are listed warnings first, so the **Next step** sensor shows the most important thing to do instead of a hint.
+
 ## 0.8.1 - 2026-12-30
 
 - Fix: adding appliances one right after the other could log a `KeyError` while the entry was loading, because a new appliance was not yet known to the engine. It is now skipped and set up by the reload it triggers.
