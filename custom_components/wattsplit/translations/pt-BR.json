@@ -188,6 +188,9 @@
           "attention": "Precisa de atenção",
           "setup": "Configurar"
         }
+      },
+      "next_step": {
+        "name": "Próximo passo"
       }
     },
     "binary_sensor": {
@@ -348,6 +351,10 @@
           "not_loaded": "O WattSplit não está rodando agora. Tente de novo em instantes."
         }
       }
+    },
+    "setup_steps": {
+      "title": "WattSplit: o que fazer agora",
+      "description": "Estes passos melhoram o WattSplit:\n\n{steps}\n\nEste aviso some sozinho quando não houver mais nada a fazer."
     }
   }
 }

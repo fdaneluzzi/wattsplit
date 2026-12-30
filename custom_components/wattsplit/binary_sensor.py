@@ -22,7 +22,10 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     for subentry in entry.subentries.values():
-        if coordinator.specs[subentry.subentry_id].is_latent:
+        # A subentry added while the entry is loading is not in the coordinator's
+        # specs yet; the reload it triggers will set it up.
+        spec = coordinator.specs.get(subentry.subentry_id)
+        if spec is not None and spec.is_latent:
             async_add_entities(
                 [RunningBinarySensor(coordinator, subentry)],
                 config_subentry_id=subentry.subentry_id,

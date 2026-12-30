@@ -35,7 +35,7 @@ Everything runs locally. Nothing leaves your Home Assistant.
 | House power, base load (what the home draws when nothing is going on), untracked power and energy (what is still not explained) | Entities |
 | Recurring loads WattSplit cannot explain, as a short question: *"A load of about 1340 W switched on 68 times over 7 days, about 6 minutes each. What is it?"*, followed by the date, start, end, length and power of its latest runs so you can match them with what you did | **Settings > Repairs** |
 | Estimated appliances listed next to the rest in the Energy dashboard (opt-in) | Energy dashboard |
-| A **Status** sensor: is the setup right, and what to do next | Diagnostic entities |
+| A **Status** sensor and a **Next step** sensor, plus a Repairs item: is the setup right, and what to do next | Diagnostic entities, Settings > Repairs |
 | How much each estimate rests on (`evidence`), and an estimate-error check against the appliances' own counters | Entity attributes, diagnostic entities |
 
 There is no sidebar panel. The **Status** sensor tells you in plain words whether the setup looks right and what to do next (its `next_steps` attribute); [docs/dashboard-card.yaml](docs/dashboard-card.yaml) is a card you can paste in a dashboard. Everything else lives in places Home Assistant already has.

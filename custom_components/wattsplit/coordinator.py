@@ -51,6 +51,7 @@ from .const import (
     MAX_ISSUES,
     NOISE_K,
     RETIME_CHANGE,
+    SETUP_ISSUE_ID,
     STALE_AFTER_S,
     SUBENTRY_APPLIANCE,
 )
@@ -207,6 +208,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._unsub_states: Any = None
         self._debouncer = StateDebouncer(DEBOUNCE_S)
         self._issue_ids: set[str] = set()
+        self._setup_issue: tuple[str, ...] | None = None  # steps shown in Repairs
         self._base = BaseLoad()
         self._thinner = CounterThinner(COUNTER_LOG_GAP_S, COUNTER_LOG_AFTER_CHANGE_S)
         self._snoozes = Snoozes()
@@ -269,6 +271,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         for issue_id in self._issue_ids:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         self._issue_ids = set()
+        ir.async_delete_issue(self.hass, DOMAIN, SETUP_ISSUE_ID)
+        self._setup_issue = None
         if self._unsub_states:
             self._unsub_states()
             self._unsub_states = None
@@ -692,6 +696,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         estimates = self.diss.snapshot()
         tracked = measured + sum(e.power_w for e in estimates.values())
         untracked = max(0.0, house - tracked)
+        status = self._status(src, house, untracked, estimates, show_read)
+        self._sync_setup_issue(status)
         return WattSplitData(
             available=True,
             house_w=house,
@@ -704,7 +710,27 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             validation=self._validation_report(),
             cross_checks=self._cross_checks(),
             base_w=self._base.value(),
-            status=self._status(src, house, untracked, estimates, show_read),
+            status=status,
+        )
+
+    def _sync_setup_issue(self, status: Status) -> None:
+        """One Repairs item that lists what to do next, while there is something to do."""
+        steps = tuple(c.message for c in status.checks if c.level != "ok")
+        shown = steps if status.state != "ok" else None
+        if shown == self._setup_issue:
+            return
+        self._setup_issue = shown
+        if shown is None:
+            ir.async_delete_issue(self.hass, DOMAIN, SETUP_ISSUE_ID)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            SETUP_ISSUE_ID,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="setup_steps",
+            translation_placeholders={"steps": "\n".join(f"- {step}" for step in shown)},
         )
 
     def _status(self, src, house, untracked, estimates, read) -> Status:
