@@ -27,11 +27,22 @@
       },
       "status": {
         "default": "mdi:clipboard-check-outline"
+      },
+      "next_step": {
+        "default": "mdi:format-list-checks"
       }
     },
     "binary_sensor": {
       "running": {
         "default": "mdi:play-circle-outline"
+      }
+    },
+    "button": {
+      "start_listening": {
+        "default": "mdi:ear-hearing"
+      },
+      "finish_listening": {
+        "default": "mdi:stop-circle-outline"
       }
     }
   },
@@ -46,6 +57,12 @@
       "service": "mdi:play-circle-outline"
     },
     "finish_identification": {
+      "service": "mdi:stop-circle-outline"
+    },
+    "start_listening": {
+      "service": "mdi:ear-hearing"
+    },
+    "finish_listening": {
       "service": "mdi:stop-circle-outline"
     }
   }

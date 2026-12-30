@@ -10,7 +10,31 @@
     "status_low_confidence": "Still learning: {names}. Their power gets more reliable after a few runs.",
     "status_base_load_pending": "The base load needs about an hour of data after a restart.",
     "status_no_check": "No appliance has its own meter or counter to check the estimates against, so the estimate error stays unknown.",
+    "status_listening": "Listening for {minutes} min. Switch the appliance on, wait a few minutes, switch it off and press \"Finished listening\".",
     "status_all_good": "Nothing needs your attention."
+  },
+  "exceptions": {
+    "not_running": {
+      "message": "WattSplit is not running"
+    },
+    "not_listening": {
+      "message": "WattSplit is not listening. Press \"Start listening\" first."
+    },
+    "identification_running": {
+      "message": "Another identification is already running"
+    },
+    "capture_no_change": {
+      "message": "Could not identify it: no change in power was seen. Try again."
+    },
+    "capture_no_rise": {
+      "message": "Could not identify it: power did not rise. Try again."
+    },
+    "capture_too_short": {
+      "message": "Could not identify it: it was on for too short a time. Try again."
+    },
+    "capture_not_back": {
+      "message": "Could not identify it: power did not return to where it started (something else switched meanwhile). Try again."
+    }
   },
   "config": {
     "step": {
@@ -164,7 +188,8 @@
         "part_of": "It is part of the appliance suggested above",
         "assign": "It is one of my appliances (one without its own sensor)",
         "new": "It is a new appliance",
-        "skip": "Skip for now: I do not know what it is. Ask me again the next time it runs"
+        "skip": "Skip for now: I do not know what it is. Ask me again the next time it runs",
+        "forget": "Throw it away, nothing was registered"
       }
     }
   },
@@ -201,11 +226,22 @@
           "attention": "Needs attention",
           "setup": "Set up"
         }
+      },
+      "next_step": {
+        "name": "Next step"
       }
     },
     "binary_sensor": {
       "running": {
         "name": "Running"
+      }
+    },
+    "button": {
+      "start_listening": {
+        "name": "Start listening"
+      },
+      "finish_listening": {
+        "name": "Finished listening"
       }
     }
   },
@@ -231,6 +267,20 @@
     "finish_identification": {
       "name": "Finish identifying",
       "description": "Say that you switched the appliance on and off again. WattSplit gives the appliance the power it drew."
+    },
+    "start_listening": {
+      "name": "Start listening",
+      "description": "Say that you are about to switch an appliance on. WattSplit records what changes until you finish. Keep the rest of the house as it is."
+    },
+    "finish_listening": {
+      "name": "Finish listening",
+      "description": "Say that you switched the appliance on and off. With a name it is registered at once; without one WattSplit asks what it was in Settings > Repairs.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the new appliance. Leave empty to be asked in Settings > Repairs."
+        }
+      }
     }
   },
   "issues": {
@@ -358,6 +408,42 @@
         },
         "abort": {
           "no_waiting_appliance": "You have no appliance without a sensor to assign it to. Choose \"It is a new appliance\" instead.",
+          "not_loaded": "WattSplit is not running right now. Try again in a moment."
+        }
+      }
+    },
+    "setup_steps": {
+      "title": "WattSplit: what to do next",
+      "description": "These steps would improve WattSplit:\n\n{steps}\n\nThis item goes away by itself once nothing is left to do."
+    },
+    "identified_load": {
+      "title": "WattSplit heard a load of about {level} W",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "A load of about {level} W",
+            "description": "While you were switching something on and off, WattSplit saw a load of about {level} W for about {minutes} minutes. What was it?",
+            "data": {
+              "action": "What was it?"
+            }
+          },
+          "assign": {
+            "title": "Which appliance?",
+            "description": "Pick the appliance, one without a sensor of its own, that this load belongs to.",
+            "data": {
+              "appliance": "Appliance"
+            }
+          },
+          "new": {
+            "title": "New appliance",
+            "description": "Give it a name. WattSplit will follow when it is on and how much energy it uses.",
+            "data": {
+              "name": "Name"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "You have no appliance without a sensor to assign this to. Choose \"A new appliance\".",
           "not_loaded": "WattSplit is not running right now. Try again in a moment."
         }
       }

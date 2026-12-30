@@ -5,6 +5,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import State
+from homeassistant.exceptions import ServiceValidationError
 
 from .const import (
     CONF_BATTERY,
@@ -22,6 +23,7 @@ from .const import (
     CONF_SOLAR,
     CONF_STATE_DELAY,
     CONF_STATE_ENTITY,
+    DOMAIN,
 )
 from .engine import DeviceSpec, PowerMode, Sources
 from .engine.states import on_off
@@ -136,3 +138,8 @@ def sources_from_entry(entry) -> Sources:
         house=house or None,
         invert_grid=bool(options.get(CONF_INVERT_GRID, data.get(CONF_INVERT_GRID, False))),
     )
+
+
+def translated_error(key: str) -> ServiceValidationError:
+    """An error for the user; its words are ``exceptions.<key>`` in translations/*.json."""
+    return ServiceValidationError(translation_domain=DOMAIN, translation_key=key)

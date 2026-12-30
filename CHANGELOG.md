@@ -2,7 +2,19 @@
 
 ## Unreleased
 
-- The `next_steps` and `checks` messages of the **Status** sensor are now also in German. Their texts, and the "Phase / circuit" label in Repairs, moved from the code to the translation files, so a new language needs no code change.
+- The messages of the **Status** and **Next step** sensors and of the "WattSplit: what to do next" item in Repairs are now also in German. Their texts, the "Phase / circuit" label in Repairs and the error messages of the listening mode moved from the code to the translation files, so a new language needs no code change.
+- German: the texts of the listening mode address you the same way as the rest.
+
+## 0.9.0 - 2026-12-30
+
+- **Listening mode** to identify an appliance without registering anything first: press **Start listening**, switch the appliance on, wait a few minutes, switch it off and press **Finished listening** (also the actions `wattsplit.start_listening` and `wattsplit.finish_listening`, the latter with an optional name). WattSplit takes the power the appliance spent most of its time at and asks "what was it?" in Settings > Repairs, where you name it, give it to an appliance that is waiting, or throw it away. The **Next step** sensor says that it is listening and what to do next. It builds on the assisted identification of 0.6.0, which needed an appliance registered beforehand and Developer tools.
+
+- The Status checks are listed warnings first, so the **Next step** sensor shows the most important thing to do instead of a hint.
+
+## 0.8.1 - 2026-12-30
+
+- Fix: adding appliances one right after the other could log a `KeyError` while the entry was loading, because a new appliance was not yet known to the engine. It is now skipped and set up by the reload it triggers.
+- The things to do no longer hide in the Status sensor's attributes: a new **Next step** sensor shows the first one as text on the device page, and a **Settings > Repairs** item, "WattSplit: what to do next", lists all of them and goes away by itself when nothing is left.
 
 ## 0.8.0 - 2026-12-29
 

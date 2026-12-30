@@ -44,6 +44,7 @@ class StatusInput:
     untracked_w: float | None = None
     candidates: int = 0
     base_ready: bool = True
+    listening_for_s: float | None = None
 
 
 @dataclass(slots=True)
@@ -83,6 +84,9 @@ def build_status(data: StatusInput) -> Status:
                 {k: round(v, 1) if isinstance(v, float) else v for k, v in values.items()},
             )
         )
+
+    if data.listening_for_s is not None:
+        add("listening", "info", minutes=data.listening_for_s / 60)
 
     if not data.appliances:
         add("no_appliances", "warning")
@@ -145,6 +149,11 @@ def build_status(data: StatusInput) -> Status:
 
     if not any(c.level != "ok" for c in checks):
         add("all_good", "ok")
+
+    # What to do first: warnings, then hints (the order they were found in within each).
+    checks.sort(
+        key=lambda c: (c.id != "listening", {"warning": 0, "info": 1}.get(c.level, 2))
+    )
 
     state = "ok"
     if not data.appliances:

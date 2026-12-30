@@ -87,8 +87,22 @@ def test_every_check_has_a_text_that_uses_only_the_values_it_gets():
                 untracked_w=2500.0,
                 candidates=3,
                 base_ready=False,
+                listening_for_s=60.0,
             )
         ),
     ]
     values = {c.id: set(c.data) for status in statuses for c in status.checks}
     assert values == texts
+
+
+def test_listening_comes_first():
+    status = build_status(base(appliances=(), listening_for_s=240.0))
+    assert status.checks[0].id == "listening"
+    assert status.checks[0].data == {"minutes": 4.0}
+
+
+def test_warnings_come_before_hints_in_the_list_of_next_steps():
+    status = build_status(base(untracked_w=2000.0, house_w=3000.0, loads_w=6000.0))
+    levels = [c.level for c in status.checks]
+    assert levels == sorted(levels, key=lambda lv: {"warning": 0, "info": 1}[lv])
+    assert status.checks[0].id == "untracked_high"

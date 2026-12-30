@@ -10,7 +10,31 @@
     "status_low_confidence": "Lernt noch: {names}. Die Leistung wird nach einigen Läufen zuverlässiger.",
     "status_base_load_pending": "Die Grundlast braucht nach einem Neustart etwa eine Stunde lang Daten.",
     "status_no_check": "Kein Gerät hat einen eigenen Leistungssensor oder Energiezähler, mit dem sich die Schätzungen vergleichen lassen. Der Schätzfehler bleibt daher unbekannt.",
+    "status_listening": "WattSplit hört seit {minutes} min zu. Schalte das Gerät ein, warte ein paar Minuten, schalte es wieder aus und drücke „Zuhören beenden“.",
     "status_all_good": "Alles in Ordnung, du musst nichts tun."
+  },
+  "exceptions": {
+    "not_running": {
+      "message": "WattSplit läuft gerade nicht"
+    },
+    "not_listening": {
+      "message": "WattSplit hört gerade nicht zu. Drücke zuerst „Zuhören starten“."
+    },
+    "identification_running": {
+      "message": "Es läuft bereits eine andere Identifizierung"
+    },
+    "capture_no_change": {
+      "message": "Nicht erkannt: Die Leistung hat sich nicht verändert. Versuche es noch einmal."
+    },
+    "capture_no_rise": {
+      "message": "Nicht erkannt: Die Leistung ist nicht gestiegen. Versuche es noch einmal."
+    },
+    "capture_too_short": {
+      "message": "Nicht erkannt: Das Gerät war zu kurz eingeschaltet. Versuche es noch einmal."
+    },
+    "capture_not_back": {
+      "message": "Nicht erkannt: Die Leistung ist nicht auf den Anfangswert zurückgegangen (etwas anderes hat in der Zwischenzeit geschaltet). Versuche es noch einmal."
+    }
   },
   "config": {
     "step": {
@@ -164,7 +188,8 @@
         "part_of": "Die Last gehört zum oben vorgeschlagenen Gerät",
         "assign": "Es ist ein Gerät, das ich in WattSplit schon angelegt habe (ohne eigenen Sensor)",
         "new": "Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen",
-        "skip": "Vorerst überspringen: Ich weiß nicht, was es ist. Beim nächsten Lauf erneut fragen"
+        "skip": "Vorerst überspringen: Ich weiß nicht, was es ist. Beim nächsten Lauf erneut fragen",
+        "forget": "Verwerfen: nichts anlegen"
       }
     }
   },
@@ -201,11 +226,22 @@
           "attention": "Braucht Aufmerksamkeit",
           "setup": "Einrichten"
         }
+      },
+      "next_step": {
+        "name": "Nächster Schritt"
       }
     },
     "binary_sensor": {
       "running": {
         "name": "In Betrieb"
+      }
+    },
+    "button": {
+      "start_listening": {
+        "name": "Zuhören starten"
+      },
+      "finish_listening": {
+        "name": "Zuhören beenden"
       }
     }
   },
@@ -231,6 +267,20 @@
     "finish_identification": {
       "name": "Identifizierung abschließen",
       "description": "Teilt WattSplit mit, dass du das Gerät ein- und wieder ausgeschaltet hast. WattSplit ordnet dem Gerät die dabei aufgenommene Leistung zu."
+    },
+    "start_listening": {
+      "name": "Zuhören starten",
+      "description": "Teilt WattSplit mit, dass du gleich ein Gerät einschaltest. WattSplit zeichnet auf, was sich ändert, bis du fertig bist. Lass alles andere im Haus so lange unverändert."
+    },
+    "finish_listening": {
+      "name": "Zuhören beenden",
+      "description": "Teilt WattSplit mit, dass du das Gerät ein- und wieder ausgeschaltet hast. Mit einem Namen wird es sofort angelegt, ohne Namen fragt WattSplit unter Einstellungen > Reparaturen, was es war.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des neuen Geräts. Lass das Feld leer, um unter Einstellungen > Reparaturen gefragt zu werden."
+        }
+      }
     }
   },
   "issues": {
@@ -339,6 +389,42 @@
             "description": "WattSplit hat gesehen, dass sich eine Last von etwa {level} W innerhalb von {days} Tagen {count} Mal eingeschaltet hat, jeweils für etwa {minutes} Minuten, verteilt auf {hours} verschiedene Stunden des Tages. In {share} % dieser Fälle war {likely} eingeschaltet, deutlich häufiger als sonst zu dieser Tageszeit. Wenn die Last zu {likely} gehört (zum Beispiel ein taktender Kompressor), rechnet WattSplit sie diesem Gerät zu, solange es läuft. Was ist das?\n\n{channels}Letzte Läufe (Start–Ende, Dauer, Leistung):\n{recent}",
             "data": {
               "action": "Was ist das?"
+            }
+          },
+          "assign": {
+            "title": "Welches Gerät?",
+            "description": "Wähle das Gerät ohne eigenen Sensor aus, zu dem diese Last gehört.",
+            "data": {
+              "appliance": "Gerät"
+            }
+          },
+          "new": {
+            "title": "Neues Gerät",
+            "description": "Gib dem Gerät einen Namen. WattSplit verfolgt dann, wann es eingeschaltet ist und wie viel Energie es verbraucht.",
+            "data": {
+              "name": "Name"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "In WattSplit ist kein Gerät ohne eigenen Sensor angelegt, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen“.",
+          "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
+        }
+      }
+    },
+    "setup_steps": {
+      "title": "WattSplit: nächste Schritte",
+      "description": "Damit funktioniert WattSplit besser:\n\n{steps}\n\nDieser Eintrag verschwindet von selbst, sobald nichts mehr zu tun ist."
+    },
+    "identified_load": {
+      "title": "WattSplit hat eine Last von etwa {level} W erkannt",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Last von etwa {level} W",
+            "description": "Während du etwas ein- und ausgeschaltet hast, hat WattSplit etwa {minutes} Minuten lang eine Last von etwa {level} W gesehen. Was war es?",
+            "data": {
+              "action": "Was war es?"
             }
           },
           "assign": {

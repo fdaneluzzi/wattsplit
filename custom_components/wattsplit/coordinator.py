@@ -46,12 +46,14 @@ from .const import (
     HISTORY_DAYS,
     ISSUE_MIN_COUNT,
     ISSUE_MIN_LEVEL_W,
+    LISTEN_ID,
     LOG_RETENTION_DAYS,
     MAX_CAPTURE_STEPS,
     MAX_ENERGY_STEP_S,
     MAX_ISSUES,
     NOISE_K,
     RETIME_CHANGE,
+    SETUP_ISSUE_ID,
     STALE_AFTER_S,
     SUBENTRY_APPLIANCE,
 )
@@ -94,6 +96,7 @@ from .helpers import (
     power_w,
     sources_from_entry,
     spec_from_subentry,
+    translated_error,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -205,6 +208,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._unsub_states: Any = None
         self._debouncer = StateDebouncer(DEBOUNCE_S)
         self._issue_ids: set[str] = set()
+        self._setup_issue: tuple[str, ...] | None = None  # steps shown in Repairs
         self._base = BaseLoad()
         self._thinner = CounterThinner(COUNTER_LOG_GAP_S, COUNTER_LOG_AFTER_CHANGE_S)
         self._snoozes = Snoozes()
@@ -267,6 +271,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         for issue_id in self._issue_ids:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         self._issue_ids = set()
+        ir.async_delete_issue(self.hass, DOMAIN, SETUP_ISSUE_ID)
+        self._setup_issue = None
         if self._unsub_states:
             self._unsub_states()
             self._unsub_states = None
@@ -690,6 +696,8 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         estimates = self.diss.snapshot()
         tracked = measured + sum(e.power_w for e in estimates.values())
         untracked = max(0.0, house - tracked)
+        status = self._status(src, house, untracked, estimates, show_read)
+        self._sync_setup_issue(status)
         return WattSplitData(
             available=True,
             house_w=house,
@@ -702,7 +710,27 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             validation=self._validation_report(),
             cross_checks=self._cross_checks(),
             base_w=self._base.value(),
-            status=self._status(src, house, untracked, estimates, show_read),
+            status=status,
+        )
+
+    def _sync_setup_issue(self, status: Status) -> None:
+        """One Repairs item that lists what to do next, while there is something to do."""
+        steps = tuple(self.status_text(c) for c in status.checks if c.level != "ok")
+        shown = steps if status.state != "ok" else None
+        if shown == self._setup_issue:
+            return
+        self._setup_issue = shown
+        if shown is None:
+            ir.async_delete_issue(self.hass, DOMAIN, SETUP_ISSUE_ID)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            SETUP_ISSUE_ID,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="setup_steps",
+            translation_placeholders={"steps": "\n".join(f"- {step}" for step in shown)},
         )
 
     def _status(self, src, house, untracked, estimates, read) -> Status:
@@ -743,6 +771,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 untracked_w=untracked,
                 candidates=len(self._candidates),
                 base_ready=self._base.value() is not None,
+                listening_for_s=self.listening_for_s,
             )
         )
 
@@ -1012,12 +1041,59 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             )
         running = self._capture
         if running is not None and running[0] != device_id and time.time() - running[1] < 7200:
-            raise ServiceValidationError("Another identification is already running")
+            raise translated_error("identification_running")
         # starting again for the same appliance (or after two hours) begins afresh
         self._capture = (device_id, time.time(), [])
 
     def cancel_capture(self) -> None:
         self._capture = None
+
+    # -- listening: identify an appliance that is not registered yet --------------------------
+
+    @property
+    def listening_for_s(self) -> float | None:
+        """How long WattSplit has been listening for a new appliance, if it is."""
+        if self._capture is None or self._capture[0] != LISTEN_ID:
+            return None
+        return time.time() - self._capture[1]
+
+    def start_listening(self) -> None:
+        """The user is about to switch an appliance on: record every step until it ends."""
+        running = self._capture
+        if running is not None and running[0] != LISTEN_ID and time.time() - running[1] < 7200:
+            raise translated_error("identification_running")
+        self._capture = (LISTEN_ID, time.time(), [])
+
+    def finish_listening(self, name: str | None = None) -> float:
+        """The appliance was switched on and off. With a name it is registered right away;
+        without one WattSplit asks what it is in Settings > Repairs."""
+        if self.listening_for_s is None:
+            raise translated_error("not_listening")
+        _, started, steps = self._capture  # type: ignore[misc]
+        self._capture = None
+        ended = time.time()
+        try:
+            result = analyse_capture(steps, started, ended)
+        except CaptureError as err:
+            raise translated_error(f"capture_{err.reason}") from err
+        level_w = float(round(result.level_w))
+        if name and name.strip():
+            self.create_appliance(name.strip(), level_w)
+        else:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"identified_{int(ended)}",
+                is_fixable=True,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="identified_load",
+                translation_placeholders={
+                    "level": f"{level_w:.0f}",
+                    "minutes": f"{result.on_s / 60:.0f}",
+                },
+                data={"level_w": level_w, "duration_s": result.on_s},
+            )
+        return level_w
 
     def finish_capture(self, device_id: str) -> float:
         """Stop watching, give the appliance the power it drew, and return that power."""
@@ -1028,7 +1104,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         try:
             result = analyse_capture(steps, started, time.time())
         except CaptureError as err:
-            raise ServiceValidationError(f"Could not identify it: {err}. Try again.") from err
+            raise translated_error(f"capture_{err.reason}") from err
         self.assign_candidate(device_id, round(result.level_w))
         return result.level_w
 

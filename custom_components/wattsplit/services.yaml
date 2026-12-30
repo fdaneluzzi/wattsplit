@@ -31,3 +31,13 @@ finish_identification:
     entity:
       integration: wattsplit
       domain: sensor
+
+start_listening: {}
+
+finish_listening:
+  fields:
+    name:
+      required: false
+      example: Pool pump
+      selector:
+        text:

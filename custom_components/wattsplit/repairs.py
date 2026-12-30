@@ -108,8 +108,40 @@ class DiscoveredLoadFlow(RepairsFlow):
         )
 
 
+class IdentifiedLoadFlow(DiscoveredLoadFlow):
+    """WattSplit listened while the user switched something on and off: what was it?"""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
+        if self._coordinator() is None:
+            return self.async_abort(reason="not_loaded")
+        if user_input is not None and "action" in user_input:
+            return await getattr(self, f"async_step_{user_input['action']}")()
+        options = ["new", "assign", "forget"]
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("action", default=options[0]): selector.SelectSelector(
+                        selector.SelectSelectorConfig(
+                            options=options,
+                            translation_key="repair_action",
+                            mode=selector.SelectSelectorMode.LIST,
+                        )
+                    )
+                }
+            ),
+            description_placeholders=self._placeholders,
+        )
+
+    async def async_step_forget(self, user_input: dict[str, Any] | None = None) -> RepairsFlowResult:
+        """Not wanted: drop it."""
+        return self.async_create_entry(data={})
+
+
 async def async_create_fix_flow(
     hass: HomeAssistant, issue_id: str, data: dict[str, str | int | float | None] | None
 ) -> RepairsFlow:
     """Create the flow for a discovered-load issue."""
+    if issue_id.startswith("identified_"):
+        return IdentifiedLoadFlow(dict(data or {}))
     return DiscoveredLoadFlow(dict(data or {}))

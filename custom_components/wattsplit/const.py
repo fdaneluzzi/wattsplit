@@ -58,3 +58,5 @@ CONF_CYCLE_LEVELS = "cycle_levels"  # power steps a device makes by itself while
 CONF_EXPORT_ENERGY = "export_energy"  # one-shot: add estimates to the Energy dashboard
 MAX_CAPTURE_STEPS = 200  # steps kept during an assisted identification
 CANDIDATES_EVERY_S = 60.0  # recompute the discovery inbox at most this often
+SETUP_ISSUE_ID = "setup_steps"  # the Repairs item that lists what to do next
+LISTEN_ID = "*"  # the capture that is not tied to an appliance (listening mode)
