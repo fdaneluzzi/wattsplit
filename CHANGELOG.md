@@ -2,6 +2,7 @@
 
 ## 0.8.1 - 2026-12-30
 
+- Fix: adding appliances one right after the other could log a `KeyError` while the entry was loading, because a new appliance was not yet known to the engine. It is now skipped and set up by the reload it triggers.
 - The things to do no longer hide in the Status sensor's attributes: a new **Next step** sensor shows the first one as text on the device page, and a **Settings > Repairs** item, "WattSplit: what to do next", lists all of them and goes away by itself when nothing is left.
 
 ## 0.8.0 - 2026-12-29

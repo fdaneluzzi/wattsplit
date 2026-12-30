@@ -49,7 +49,9 @@ async def async_setup_entry(
     )
 
     for subentry in entry.subentries.values():
-        spec = coordinator.specs[subentry.subentry_id]
+        spec = coordinator.specs.get(subentry.subentry_id)
+        if spec is None:
+            continue  # added while loading: the reload it triggers sets it up
         if spec.has_power:
             continue  # measured: nothing to estimate
         async_add_entities(
