@@ -44,6 +44,7 @@ async def async_setup_entry(
             CandidatesSensor(coordinator),
             AccuracyCheckSensor(coordinator),
             StatusSensor(coordinator),
+            NextStepSensor(coordinator),
         ]
     )
 
@@ -281,6 +282,28 @@ class StatusSensor(GlobalEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         status = self.coordinator.data.status
         return {} if status is None else status.as_attributes()
+
+
+class NextStepSensor(GlobalEntity, SensorEntity):
+    """The first thing to do, as text, so it shows on the device page."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _unrecorded_attributes = frozenset({"steps"})
+
+    def __init__(self, coordinator: WattSplitCoordinator) -> None:
+        super().__init__(coordinator, "next_step")
+
+    @property
+    def native_value(self) -> str | None:
+        status = self.coordinator.data.status
+        if status is None or not status.checks:
+            return None
+        return status.checks[0].message[:255]  # a state is at most 255 characters
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        status = self.coordinator.data.status
+        return {} if status is None else {"steps": [c.message for c in status.checks if c.level != "ok"]}
 
 
 # -- appliances ---------------------------------------------------------------

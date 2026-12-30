@@ -27,6 +27,9 @@
       },
       "status": {
         "default": "mdi:clipboard-check-outline"
+      },
+      "next_step": {
+        "default": "mdi:format-list-checks"
       }
     },
     "binary_sensor": {

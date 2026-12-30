@@ -188,6 +188,9 @@
           "attention": "Needs attention",
           "setup": "Set up"
         }
+      },
+      "next_step": {
+        "name": "Next step"
       }
     },
     "binary_sensor": {
@@ -348,6 +351,10 @@
           "not_loaded": "WattSplit is not running right now. Try again in a moment."
         }
       }
+    },
+    "setup_steps": {
+      "title": "WattSplit: what to do next",
+      "description": "These steps would improve WattSplit:\n\n{steps}\n\nThis item goes away by itself once nothing is left to do."
     }
   }
 }
