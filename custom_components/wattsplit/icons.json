@@ -36,6 +36,14 @@
       "running": {
         "default": "mdi:play-circle-outline"
       }
+    },
+    "button": {
+      "start_listening": {
+        "default": "mdi:ear-hearing"
+      },
+      "finish_listening": {
+        "default": "mdi:stop-circle-outline"
+      }
     }
   },
   "services": {
@@ -49,6 +57,12 @@
       "service": "mdi:play-circle-outline"
     },
     "finish_identification": {
+      "service": "mdi:stop-circle-outline"
+    },
+    "start_listening": {
+      "service": "mdi:ear-hearing"
+    },
+    "finish_listening": {
       "service": "mdi:stop-circle-outline"
     }
   }

@@ -45,6 +45,7 @@ from .const import (
     HISTORY_DAYS,
     ISSUE_MIN_COUNT,
     ISSUE_MIN_LEVEL_W,
+    LISTEN_ID,
     LOG_RETENTION_DAYS,
     MAX_CAPTURE_STEPS,
     MAX_ENERGY_STEP_S,
@@ -771,6 +772,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 untracked_w=untracked,
                 candidates=len(self._candidates),
                 base_ready=self._base.value() is not None,
+                listening_for_s=self.listening_for_s,
             ),
             self.hass.config.language,
         )
@@ -1035,6 +1037,53 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
 
     def cancel_capture(self) -> None:
         self._capture = None
+
+    # -- listening: identify an appliance that is not registered yet --------------------------
+
+    @property
+    def listening_for_s(self) -> float | None:
+        """How long WattSplit has been listening for a new appliance, if it is."""
+        if self._capture is None or self._capture[0] != LISTEN_ID:
+            return None
+        return time.time() - self._capture[1]
+
+    def start_listening(self) -> None:
+        """The user is about to switch an appliance on: record every step until it ends."""
+        running = self._capture
+        if running is not None and running[0] != LISTEN_ID and time.time() - running[1] < 7200:
+            raise ServiceValidationError("Another identification is already running")
+        self._capture = (LISTEN_ID, time.time(), [])
+
+    def finish_listening(self, name: str | None = None) -> float:
+        """The appliance was switched on and off. With a name it is registered right away;
+        without one WattSplit asks what it is in Settings > Repairs."""
+        if self.listening_for_s is None:
+            raise ServiceValidationError("WattSplit is not listening")
+        _, started, steps = self._capture  # type: ignore[misc]
+        self._capture = None
+        ended = time.time()
+        try:
+            result = analyse_capture(steps, started, ended)
+        except CaptureError as err:
+            raise ServiceValidationError(f"Could not identify it: {err}. Try again.") from err
+        level_w = float(round(result.level_w))
+        if name and name.strip():
+            self.create_appliance(name.strip(), level_w)
+        else:
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                f"identified_{int(ended)}",
+                is_fixable=True,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="identified_load",
+                translation_placeholders={
+                    "level": f"{level_w:.0f}",
+                    "minutes": f"{result.on_s / 60:.0f}",
+                },
+                data={"level_w": level_w, "duration_s": result.on_s},
+            )
+        return level_w
 
     def finish_capture(self, device_id: str) -> float:
         """Stop watching, give the appliance the power it drew, and return that power."""
