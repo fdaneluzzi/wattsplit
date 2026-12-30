@@ -19,6 +19,7 @@ from homeassistant.helpers.event import (
     async_track_state_change_event,
 )
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_cached_translations
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
@@ -86,7 +87,7 @@ from .engine import (
     timing_for,
 )
 from .engine.clock import format_duration
-from .engine.status import ApplianceInfo, Status, StatusInput, build_status
+from .engine.status import ApplianceInfo, Check, Status, StatusInput, build_status
 from .helpers import (
     energy_wh,
     format_levels,
@@ -95,12 +96,10 @@ from .helpers import (
     power_w,
     sources_from_entry,
     spec_from_subentry,
+    translated_error,
 )
 
 _LOGGER = logging.getLogger(__name__)
-
-# Label of the phase / circuit line in Repairs, by language; English otherwise.
-_CHANNEL_LABELS = {"de": "Phase / Stromkreis", "pt": "Fase / circuito"}
 
 type WattSplitConfigEntry = ConfigEntry[WattSplitCoordinator]
 
@@ -716,7 +715,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
 
     def _sync_setup_issue(self, status: Status) -> None:
         """One Repairs item that lists what to do next, while there is something to do."""
-        steps = tuple(c.message for c in status.checks if c.level != "ok")
+        steps = tuple(self.status_text(c) for c in status.checks if c.level != "ok")
         shown = steps if status.state != "ok" else None
         if shown == self._setup_issue:
             return
@@ -735,7 +734,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         )
 
     def _status(self, src, house, untracked, estimates, read) -> Status:
-        """The plain-language health check (see engine.status)."""
+        """The health check (see engine.status); ``status_text`` puts it into words."""
         subentries = self.config_entry.subentries
         appliances = []
         for device_id, spec in self.specs.items():
@@ -773,8 +772,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 candidates=len(self._candidates),
                 base_ready=self._base.value() is not None,
                 listening_for_s=self.listening_for_s,
-            ),
-            self.hass.config.language,
+            )
         )
 
     def occurrence_lines(self, candidate: Candidate) -> str:
@@ -805,9 +803,21 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             state = self.hass.states.get(channel)
             name = (state.name if state else None) or channel
             parts.append(f"{name} ({share * 100:.0f}%)" if len(candidate.channels) > 1 else name)
-        language = self.hass.config.language.split("-")[0]
-        label = _CHANNEL_LABELS.get(language, "Phase / circuit")
-        return f"{label}: {', '.join(parts)}\n\n"
+        return f"{self._text('channel_label')}: {', '.join(parts)}\n\n"
+
+    def status_text(self, check: Check) -> str:
+        """One line of the health check in the language of this Home Assistant."""
+        return self._text(
+            f"status_{check.id}",
+            **{k: f"{v:.0f}" if isinstance(v, float) else v for k, v in check.data.items()},
+        )
+
+    def _text(self, key: str, **values: Any) -> str:
+        """A text from ``common`` in translations/*.json; Home Assistant falls back to English."""
+        texts = async_get_cached_translations(
+            self.hass, self.hass.config.language, "common", DOMAIN
+        )
+        return texts.get(f"component.{DOMAIN}.common.{key}", key).format(**values)
 
     def _cross_checks(self) -> dict[str, Any]:
         """Whole-house channels versus the appliance's own energy counter."""
@@ -1031,7 +1041,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
             )
         running = self._capture
         if running is not None and running[0] != device_id and time.time() - running[1] < 7200:
-            raise ServiceValidationError("Another identification is already running")
+            raise translated_error("identification_running")
         # starting again for the same appliance (or after two hours) begins afresh
         self._capture = (device_id, time.time(), [])
 
@@ -1051,21 +1061,21 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         """The user is about to switch an appliance on: record every step until it ends."""
         running = self._capture
         if running is not None and running[0] != LISTEN_ID and time.time() - running[1] < 7200:
-            raise ServiceValidationError("Another identification is already running")
+            raise translated_error("identification_running")
         self._capture = (LISTEN_ID, time.time(), [])
 
     def finish_listening(self, name: str | None = None) -> float:
         """The appliance was switched on and off. With a name it is registered right away;
         without one WattSplit asks what it is in Settings > Repairs."""
         if self.listening_for_s is None:
-            raise ServiceValidationError("WattSplit is not listening")
+            raise translated_error("not_listening")
         _, started, steps = self._capture  # type: ignore[misc]
         self._capture = None
         ended = time.time()
         try:
             result = analyse_capture(steps, started, ended)
         except CaptureError as err:
-            raise ServiceValidationError(f"Could not identify it: {err}. Try again.") from err
+            raise translated_error(f"capture_{err.reason}") from err
         level_w = float(round(result.level_w))
         if name and name.strip():
             self.create_appliance(name.strip(), level_w)
@@ -1094,7 +1104,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         try:
             result = analyse_capture(steps, started, time.time())
         except CaptureError as err:
-            raise ServiceValidationError(f"Could not identify it: {err}. Try again.") from err
+            raise translated_error(f"capture_{err.reason}") from err
         self.assign_candidate(device_id, round(result.level_w))
         return result.level_w
 

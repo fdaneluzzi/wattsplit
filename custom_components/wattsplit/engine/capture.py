@@ -16,7 +16,15 @@ MAX_RESIDUAL = 0.25  # at the end the house must be back within 25 % of the leve
 
 
 class CaptureError(ValueError):
-    """The capture cannot tell what the appliance draws; the message says why."""
+    """The capture cannot tell what the appliance draws.
+
+    ``reason`` says why; its words are ``exceptions.capture_<reason>`` in
+    translations/*.json.
+    """
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +39,7 @@ def analyse_capture(
 ) -> CaptureResult:
     """``steps`` are ``(ts, delta_w)`` seen between ``start_ts`` and ``end_ts``."""
     if not steps:
-        raise CaptureError("no change in power was seen")
+        raise CaptureError("no_change", "no change in power was seen")
     ordered = sorted(steps)
     plateaus: list[tuple[float, float]] = []  # (level_w, seconds)
     level, since = 0.0, start_ts
@@ -45,7 +53,7 @@ def analyse_capture(
     if end_ts > since:
         plateaus.append((level, end_ts - since))
     if peak < MIN_LEVEL_W:
-        raise CaptureError("power did not rise")
+        raise CaptureError("no_rise", "power did not rise")
 
     clusters: list[list[tuple[float, float]]] = []
     for lvl, secs in sorted(p for p in plateaus if p[0] >= MIN_LEVEL_W):
@@ -54,14 +62,15 @@ def analyse_capture(
         else:
             clusters.append([(lvl, secs)])
     if not clusters:
-        raise CaptureError("power did not rise")
+        raise CaptureError("no_rise", "power did not rise")
     best = max(clusters, key=lambda c: sum(s for _, s in c))
     total = sum(s for _, s in best)
     if total < MIN_ON_S:
-        raise CaptureError("it was on for too short a time")
+        raise CaptureError("too_short", "it was on for too short a time")
     level_w = sum(lvl * s for lvl, s in best) / total
     if abs(level) > MAX_RESIDUAL * level_w:
         raise CaptureError(
-            "power did not return to where it started (something else switched meanwhile)"
+            "not_back",
+            "power did not return to where it started (something else switched meanwhile)",
         )
     return CaptureResult(level_w, peak, total)

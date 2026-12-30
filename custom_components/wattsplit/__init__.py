@@ -5,10 +5,10 @@ from __future__ import annotations
 import voluptuous as vol
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.exceptions import ServiceValidationError
 
 from .const import DOMAIN
 from .coordinator import WattSplitConfigEntry, WattSplitCoordinator
+from .helpers import translated_error
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
 
@@ -41,7 +41,7 @@ def _loaded_coordinator(hass: HomeAssistant) -> WattSplitCoordinator:
     for entry in hass.config_entries.async_entries(DOMAIN):
         if getattr(entry, "runtime_data", None) is not None:
             return entry.runtime_data
-    raise ServiceValidationError("WattSplit is not running")
+    raise translated_error("not_running")
 
 
 def _register_services(hass: HomeAssistant) -> None:

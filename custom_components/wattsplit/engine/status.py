@@ -3,41 +3,15 @@
 Pure Python. It looks at what the user configured and what the engine sees now,
 and says what is fine, what looks wrong and what to do next, so nobody has to
 read entity attributes or logs to know whether WattSplit is set up well.
+
+It decides what to say, not how: each check is an id and its values. The words are
+in ``translations/*.json`` (``common.status_<id>``) and are put in by the caller.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-
-# Texts by language; English is the fallback. {} are filled by ``build_status``.
-TEXTS: dict[str, dict[str, str]] = {
-    "en": {
-        "no_appliances": "No appliances yet. Add them on the integration page (Add appliance), or import them from the Energy dashboard in the options.",
-        "slow_generation": "{sensor} reports every {slow:.0f} s while the grid meter reports every {fast:.0f} s. A house value built from both swings between readings. A local inverter integration reports faster.",
-        "house_mismatch": "The house sensor says {house:.0f} W but grid + generation make {composed:.0f} W (a difference of {diff:.0f} W). One of them is late, wrongly signed or the wrong sensor.",
-        "loads_above_house": "The load sensors add up to {loads:.0f} W, more than the house ({house:.0f} W). Load sensors that do not show direction (import or export) are not parts of the house total.",
-        "untracked_high": "{share:.0f}% of the house power ({untracked:.0f} W) is not explained by any appliance. Answer the questions in Settings > Repairs and add the appliances you know.",
-        "candidates": "{count} recurring loads are waiting to be identified. Answer the questions in Settings > Repairs (the three biggest are shown there).",
-        "low_confidence": "Still learning: {names}. Their power gets more reliable after a few runs.",
-        "base_load_pending": "The base load needs about an hour of data after a restart.",
-        "no_check": "No appliance has its own meter or counter to check the estimates against, so the estimate error stays unknown.",
-        "listening": "Listening for {minutes:.0f} min. Switch the appliance on, wait a few minutes, switch it off and press \"Finished listening\".",
-        "all_good": "Nothing needs your attention.",
-    },
-    "pt": {
-        "no_appliances": "Ainda não há aparelhos. Adicione na página da integração (Adicionar aparelho) ou importe do painel de Energia nas opções.",
-        "slow_generation": "{sensor} atualiza a cada {slow:.0f} s e o medidor da rede a cada {fast:.0f} s. Um valor de casa montado com os dois oscila entre as leituras. Uma integração local do inversor atualiza mais rápido.",
-        "house_mismatch": "O sensor da casa diz {house:.0f} W, mas rede + geração dão {composed:.0f} W (diferença de {diff:.0f} W). Um deles está atrasado, com sinal trocado ou é o sensor errado.",
-        "loads_above_house": "Os sensores de carga somam {loads:.0f} W, mais que a casa ({house:.0f} W). Sensores de carga que não mostram o sentido (importa ou exporta) não são partes do total da casa.",
-        "untracked_high": "{share:.0f}% da potência da casa ({untracked:.0f} W) não é explicada por nenhum aparelho. Responda as perguntas em Configurações > Reparos e cadastre os aparelhos que você conhece.",
-        "candidates": "{count} cargas recorrentes esperam identificação. Responda as perguntas em Configurações > Reparos (as três maiores aparecem lá).",
-        "low_confidence": "Ainda aprendendo: {names}. A potência fica mais confiável depois de algumas execuções.",
-        "base_load_pending": "O consumo de base precisa de cerca de uma hora de dados depois de reiniciar.",
-        "no_check": "Nenhum aparelho tem medidor ou contador próprio para conferir as estimativas, então o erro de estimativa fica desconhecido.",
-        "listening": "Ouvindo há {minutes:.0f} min. Ligue o aparelho, espere alguns minutos, desligue e aperte \"Terminei de ouvir\".",
-        "all_good": "Nada precisa da sua atenção.",
-    },
-}
 
 # A generation sensor this many times slower than the grid meter is "slow".
 SLOW_FACTOR = 2.0
@@ -77,7 +51,6 @@ class StatusInput:
 class Check:
     id: str
     level: str  # "ok" | "info" | "warning"
-    message: str
     data: dict[str, float | str] = field(default_factory=dict)
 
 
@@ -87,19 +60,20 @@ class Status:
     checks: list[Check]
     summary: dict[str, int | float | None]
 
-    def as_attributes(self) -> dict:
+    def as_attributes(self, say: Callable[[Check], str]) -> dict:
+        """``say`` puts a check into words, in the user's language."""
+        messages = [(c, say(c)) for c in self.checks]
         return {
             "summary": self.summary,
-            "next_steps": [c.message for c in self.checks if c.level != "ok"],
+            "next_steps": [message for c, message in messages if c.level != "ok"],
             "checks": [
-                {"id": c.id, "level": c.level, "message": c.message, **c.data}
-                for c in self.checks
+                {"id": c.id, "level": c.level, "message": message, **c.data}
+                for c, message in messages
             ],
         }
 
 
-def build_status(data: StatusInput, language: str = "en") -> Status:
-    texts = TEXTS.get(language.split("-")[0].lower(), TEXTS["en"])
+def build_status(data: StatusInput) -> Status:
     checks: list[Check] = []
 
     def add(id_: str, level: str, **values) -> None:
@@ -107,7 +81,6 @@ def build_status(data: StatusInput, language: str = "en") -> Status:
             Check(
                 id_,
                 level,
-                texts[id_].format(**values),
                 {k: round(v, 1) if isinstance(v, float) else v for k, v in values.items()},
             )
         )

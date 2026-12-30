@@ -1,4 +1,41 @@
 {
+  "common": {
+    "channel_label": "Phase / Stromkreis",
+    "status_no_appliances": "Noch keine Geräte vorhanden. Füge sie auf der Seite der Integration hinzu (Gerät hinzufügen) oder importiere sie in den Optionen aus dem Energie-Dashboard.",
+    "status_slow_generation": "{sensor} meldet alle {slow} s, der Netzzähler dagegen alle {fast} s. Ein aus beiden berechneter Hausverbrauch schwankt zwischen den Meldungen. Eine lokale Integration des Wechselrichters meldet schneller.",
+    "status_house_mismatch": "Der Sensor für den Hausverbrauch zeigt {house} W, Netz + Erzeugung ergeben aber {composed} W ({diff} W Unterschied). Einer der Sensoren meldet verspätet, hat das falsche Vorzeichen oder ist der falsche.",
+    "status_loads_above_house": "Die Lastsensoren ergeben zusammen {loads} W, mehr als das ganze Haus ({house} W). Lastsensoren, die keine Richtung anzeigen (Bezug oder Einspeisung), sind keine Teile des Hausverbrauchs.",
+    "status_untracked_high": "{share} % der Hausleistung ({untracked} W) lassen sich keinem Gerät zuordnen. Beantworte die Fragen unter Einstellungen > Reparaturen und füge die Geräte hinzu, die du kennst.",
+    "status_candidates": "Wiederkehrende Lasten, die noch zugeordnet werden müssen: {count}. Beantworte die Fragen unter Einstellungen > Reparaturen (dort stehen die drei größten).",
+    "status_low_confidence": "Lernt noch: {names}. Die Leistung wird nach einigen Läufen zuverlässiger.",
+    "status_base_load_pending": "Die Grundlast braucht nach einem Neustart etwa eine Stunde lang Daten.",
+    "status_no_check": "Kein Gerät hat einen eigenen Leistungssensor oder Energiezähler, mit dem sich die Schätzungen vergleichen lassen. Der Schätzfehler bleibt daher unbekannt.",
+    "status_listening": "WattSplit hört seit {minutes} min zu. Schalte das Gerät ein, warte ein paar Minuten, schalte es wieder aus und drücke „Zuhören beenden“.",
+    "status_all_good": "Alles in Ordnung, du musst nichts tun."
+  },
+  "exceptions": {
+    "not_running": {
+      "message": "WattSplit läuft gerade nicht"
+    },
+    "not_listening": {
+      "message": "WattSplit hört gerade nicht zu. Drücke zuerst „Zuhören starten“."
+    },
+    "identification_running": {
+      "message": "Es läuft bereits eine andere Identifizierung"
+    },
+    "capture_no_change": {
+      "message": "Nicht erkannt: Die Leistung hat sich nicht verändert. Versuche es noch einmal."
+    },
+    "capture_no_rise": {
+      "message": "Nicht erkannt: Die Leistung ist nicht gestiegen. Versuche es noch einmal."
+    },
+    "capture_too_short": {
+      "message": "Nicht erkannt: Das Gerät war zu kurz eingeschaltet. Versuche es noch einmal."
+    },
+    "capture_not_back": {
+      "message": "Nicht erkannt: Die Leistung ist nicht auf den Anfangswert zurückgegangen (etwas anderes hat in der Zwischenzeit geschaltet). Versuche es noch einmal."
+    }
+  },
   "config": {
     "step": {
       "user": {
@@ -152,7 +189,7 @@
         "assign": "Es ist ein Gerät, das ich in WattSplit schon angelegt habe (ohne eigenen Sensor)",
         "new": "Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen",
         "skip": "Vorerst überspringen: Ich weiß nicht, was es ist. Beim nächsten Lauf erneut fragen",
-        "forget": "Verwerfen, nichts wird angelegt"
+        "forget": "Verwerfen: nichts anlegen"
       }
     }
   },
@@ -204,7 +241,7 @@
         "name": "Zuhören starten"
       },
       "finish_listening": {
-        "name": "Zuhören beendet"
+        "name": "Zuhören beenden"
       }
     }
   },
@@ -233,15 +270,15 @@
     },
     "start_listening": {
       "name": "Zuhören starten",
-      "description": "Sagen Sie, dass Sie gleich ein Gerät einschalten. WattSplit zeichnet auf, was sich ändert, bis Sie fertig sind. Lassen Sie den Rest des Hauses unverändert."
+      "description": "Teilt WattSplit mit, dass du gleich ein Gerät einschaltest. WattSplit zeichnet auf, was sich ändert, bis du fertig bist. Lass alles andere im Haus so lange unverändert."
     },
     "finish_listening": {
       "name": "Zuhören beenden",
-      "description": "Sagen Sie, dass Sie das Gerät ein- und ausgeschaltet haben. Mit einem Namen wird es sofort angelegt; ohne Namen fragt WattSplit unter Einstellungen > Reparaturen, was es war.",
+      "description": "Teilt WattSplit mit, dass du das Gerät ein- und wieder ausgeschaltet hast. Mit einem Namen wird es sofort angelegt, ohne Namen fragt WattSplit unter Einstellungen > Reparaturen, was es war.",
       "fields": {
         "name": {
           "name": "Name",
-          "description": "Name des neuen Geräts. Leer lassen, um unter Einstellungen > Reparaturen gefragt zu werden."
+          "description": "Name des neuen Geräts. Lass das Feld leer, um unter Einstellungen > Reparaturen gefragt zu werden."
         }
       }
     }
@@ -377,37 +414,37 @@
     },
     "setup_steps": {
       "title": "WattSplit: nächste Schritte",
-      "description": "Diese Schritte verbessern WattSplit:\n\n{steps}\n\nDieser Eintrag verschwindet von selbst, sobald nichts mehr zu tun ist."
+      "description": "Damit funktioniert WattSplit besser:\n\n{steps}\n\nDieser Eintrag verschwindet von selbst, sobald nichts mehr zu tun ist."
     },
     "identified_load": {
-      "title": "WattSplit hat eine Last von etwa {level} W gehört",
+      "title": "WattSplit hat eine Last von etwa {level} W erkannt",
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Eine Last von etwa {level} W",
-            "description": "Während Sie etwas ein- und ausgeschaltet haben, sah WattSplit etwa {minutes} Minuten lang eine Last von etwa {level} W. Was war es?",
+            "title": "Last von etwa {level} W",
+            "description": "Während du etwas ein- und ausgeschaltet hast, hat WattSplit etwa {minutes} Minuten lang eine Last von etwa {level} W gesehen. Was war es?",
             "data": {
               "action": "Was war es?"
             }
           },
           "assign": {
             "title": "Welches Gerät?",
-            "description": "Wählen Sie das Gerät ohne eigenen Sensor, zu dem diese Last gehört.",
+            "description": "Wähle das Gerät ohne eigenen Sensor aus, zu dem diese Last gehört.",
             "data": {
               "appliance": "Gerät"
             }
           },
           "new": {
             "title": "Neues Gerät",
-            "description": "Geben Sie einen Namen ein. WattSplit verfolgt, wann es läuft und wie viel Energie es braucht.",
+            "description": "Gib dem Gerät einen Namen. WattSplit verfolgt dann, wann es eingeschaltet ist und wie viel Energie es verbraucht.",
             "data": {
               "name": "Name"
             }
           }
         },
         "abort": {
-          "no_waiting_appliance": "Sie haben kein Gerät ohne Sensor, dem Sie das zuordnen können. Wählen Sie \"Neues Gerät\".",
-          "not_loaded": "WattSplit läuft gerade nicht. Versuchen Sie es gleich noch einmal."
+          "no_waiting_appliance": "In WattSplit ist kein Gerät ohne eigenen Sensor angelegt, dem die Last zugewiesen werden könnte. Wähle stattdessen „Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen“.",
+          "not_loaded": "WattSplit läuft gerade nicht. Versuche es gleich noch einmal."
         }
       }
     }

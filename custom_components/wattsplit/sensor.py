@@ -283,7 +283,7 @@ class StatusSensor(GlobalEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         status = self.coordinator.data.status
-        return {} if status is None else status.as_attributes()
+        return {} if status is None else status.as_attributes(self.coordinator.status_text)
 
 
 class NextStepSensor(GlobalEntity, SensorEntity):
@@ -300,12 +300,15 @@ class NextStepSensor(GlobalEntity, SensorEntity):
         status = self.coordinator.data.status
         if status is None or not status.checks:
             return None
-        return status.checks[0].message[:255]  # a state is at most 255 characters
+        return self.coordinator.status_text(status.checks[0])[:255]  # a state is at most 255 characters
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         status = self.coordinator.data.status
-        return {} if status is None else {"steps": [c.message for c in status.checks if c.level != "ok"]}
+        if status is None:
+            return {}
+        say = self.coordinator.status_text
+        return {"steps": [say(c) for c in status.checks if c.level != "ok"]}
 
 
 # -- appliances ---------------------------------------------------------------

@@ -1,4 +1,41 @@
 {
+  "common": {
+    "channel_label": "Phase / circuit",
+    "status_no_appliances": "No appliances yet. Add them on the integration page (Add appliance), or import them from the Energy dashboard in the options.",
+    "status_slow_generation": "{sensor} reports every {slow} s while the grid meter reports every {fast} s. A house value built from both swings between readings. A local inverter integration reports faster.",
+    "status_house_mismatch": "The house sensor says {house} W but grid + generation make {composed} W (a difference of {diff} W). One of them is late, wrongly signed or the wrong sensor.",
+    "status_loads_above_house": "The load sensors add up to {loads} W, more than the house ({house} W). Load sensors that do not show direction (import or export) are not parts of the house total.",
+    "status_untracked_high": "{share}% of the house power ({untracked} W) is not explained by any appliance. Answer the questions in Settings > Repairs and add the appliances you know.",
+    "status_candidates": "{count} recurring loads are waiting to be identified. Answer the questions in Settings > Repairs (the three biggest are shown there).",
+    "status_low_confidence": "Still learning: {names}. Their power gets more reliable after a few runs.",
+    "status_base_load_pending": "The base load needs about an hour of data after a restart.",
+    "status_no_check": "No appliance has its own meter or counter to check the estimates against, so the estimate error stays unknown.",
+    "status_listening": "Listening for {minutes} min. Switch the appliance on, wait a few minutes, switch it off and press \"Finished listening\".",
+    "status_all_good": "Nothing needs your attention."
+  },
+  "exceptions": {
+    "not_running": {
+      "message": "WattSplit is not running"
+    },
+    "not_listening": {
+      "message": "WattSplit is not listening. Press \"Start listening\" first."
+    },
+    "identification_running": {
+      "message": "Another identification is already running"
+    },
+    "capture_no_change": {
+      "message": "Could not identify it: no change in power was seen. Try again."
+    },
+    "capture_no_rise": {
+      "message": "Could not identify it: power did not rise. Try again."
+    },
+    "capture_too_short": {
+      "message": "Could not identify it: it was on for too short a time. Try again."
+    },
+    "capture_not_back": {
+      "message": "Could not identify it: power did not return to where it started (something else switched meanwhile). Try again."
+    }
+  },
   "config": {
     "step": {
       "user": {
