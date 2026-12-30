@@ -21,6 +21,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "low_confidence": "Still learning: {names}. Their power gets more reliable after a few runs.",
         "base_load_pending": "The base load needs about an hour of data after a restart.",
         "no_check": "No appliance has its own meter or counter to check the estimates against, so the estimate error stays unknown.",
+        "listening": "Listening for {minutes:.0f} min. Switch the appliance on, wait a few minutes, switch it off and press \"Finished listening\".",
         "all_good": "Nothing needs your attention.",
     },
     "pt": {
@@ -33,6 +34,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "low_confidence": "Ainda aprendendo: {names}. A potência fica mais confiável depois de algumas execuções.",
         "base_load_pending": "O consumo de base precisa de cerca de uma hora de dados depois de reiniciar.",
         "no_check": "Nenhum aparelho tem medidor ou contador próprio para conferir as estimativas, então o erro de estimativa fica desconhecido.",
+        "listening": "Ouvindo há {minutes:.0f} min. Ligue o aparelho, espere alguns minutos, desligue e aperte \"Terminei de ouvir\".",
         "all_good": "Nada precisa da sua atenção.",
     },
 }
@@ -68,6 +70,7 @@ class StatusInput:
     untracked_w: float | None = None
     candidates: int = 0
     base_ready: bool = True
+    listening_for_s: float | None = None
 
 
 @dataclass(slots=True)
@@ -108,6 +111,9 @@ def build_status(data: StatusInput, language: str = "en") -> Status:
                 {k: round(v, 1) if isinstance(v, float) else v for k, v in values.items()},
             )
         )
+
+    if data.listening_for_s is not None:
+        add("listening", "info", minutes=data.listening_for_s / 60)
 
     if not data.appliances:
         add("no_appliances", "warning")

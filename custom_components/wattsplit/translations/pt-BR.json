@@ -151,7 +151,8 @@
         "part_of": "É parte do aparelho sugerido acima",
         "assign": "É um dos meus aparelhos (um sem sensor próprio)",
         "new": "É um aparelho novo",
-        "skip": "Pular por agora: não sei o que é. Pergunte de novo na próxima vez que ela ligar"
+        "skip": "Pular por agora: não sei o que é. Pergunte de novo na próxima vez que ela ligar",
+        "forget": "Descartar, nada será cadastrado"
       }
     }
   },
@@ -197,6 +198,14 @@
       "running": {
         "name": "Em funcionamento"
       }
+    },
+    "button": {
+      "start_listening": {
+        "name": "Começar a ouvir"
+      },
+      "finish_listening": {
+        "name": "Terminei de ouvir"
+      }
     }
   },
   "services": {
@@ -221,6 +230,20 @@
     "finish_identification": {
       "name": "Terminar a identificação",
       "description": "Avise que ligou e desligou o aparelho. O WattSplit dá ao aparelho a potência que ele consumiu."
+    },
+    "start_listening": {
+      "name": "Começar a ouvir",
+      "description": "Avise que vai ligar um aparelho agora. O WattSplit anota o que muda até você terminar. Mantenha o resto da casa como está."
+    },
+    "finish_listening": {
+      "name": "Terminar de ouvir",
+      "description": "Avise que ligou e desligou o aparelho. Com um nome ele é cadastrado na hora; sem nome o WattSplit pergunta o que era em Configurações > Reparos.",
+      "fields": {
+        "name": {
+          "name": "Nome",
+          "description": "Nome do novo aparelho. Deixe vazio para ser perguntado em Configurações > Reparos."
+        }
+      }
     }
   },
   "issues": {
@@ -355,6 +378,38 @@
     "setup_steps": {
       "title": "WattSplit: o que fazer agora",
       "description": "Estes passos melhoram o WattSplit:\n\n{steps}\n\nEste aviso some sozinho quando não houver mais nada a fazer."
+    },
+    "identified_load": {
+      "title": "O WattSplit ouviu uma carga de cerca de {level} W",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Uma carga de cerca de {level} W",
+            "description": "Enquanto você ligava e desligava algo, o WattSplit viu uma carga de cerca de {level} W por uns {minutes} minutos. O que era?",
+            "data": {
+              "action": "O que era?"
+            }
+          },
+          "assign": {
+            "title": "Qual aparelho?",
+            "description": "Escolha o aparelho, um que não tem sensor próprio, ao qual esta carga pertence.",
+            "data": {
+              "appliance": "Aparelho"
+            }
+          },
+          "new": {
+            "title": "Novo aparelho",
+            "description": "Dê um nome. O WattSplit vai acompanhar quando ele liga e quanta energia usa.",
+            "data": {
+              "name": "Nome"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "Você não tem nenhum aparelho sem sensor para atribuir. Escolha \"É um aparelho novo\".",
+          "not_loaded": "O WattSplit não está rodando agora. Tente de novo em instantes."
+        }
+      }
     }
   }
 }

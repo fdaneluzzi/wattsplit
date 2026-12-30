@@ -151,7 +151,8 @@
         "part_of": "Die Last gehört zum oben vorgeschlagenen Gerät",
         "assign": "Es ist ein Gerät, das ich in WattSplit schon angelegt habe (ohne eigenen Sensor)",
         "new": "Es ist ein Gerät, das in WattSplit noch fehlt: jetzt anlegen",
-        "skip": "Vorerst überspringen: Ich weiß nicht, was es ist. Beim nächsten Lauf erneut fragen"
+        "skip": "Vorerst überspringen: Ich weiß nicht, was es ist. Beim nächsten Lauf erneut fragen",
+        "forget": "Verwerfen, nichts wird angelegt"
       }
     }
   },
@@ -197,6 +198,14 @@
       "running": {
         "name": "In Betrieb"
       }
+    },
+    "button": {
+      "start_listening": {
+        "name": "Zuhören starten"
+      },
+      "finish_listening": {
+        "name": "Zuhören beendet"
+      }
     }
   },
   "services": {
@@ -221,6 +230,20 @@
     "finish_identification": {
       "name": "Identifizierung abschließen",
       "description": "Teilt WattSplit mit, dass du das Gerät ein- und wieder ausgeschaltet hast. WattSplit ordnet dem Gerät die dabei aufgenommene Leistung zu."
+    },
+    "start_listening": {
+      "name": "Zuhören starten",
+      "description": "Sagen Sie, dass Sie gleich ein Gerät einschalten. WattSplit zeichnet auf, was sich ändert, bis Sie fertig sind. Lassen Sie den Rest des Hauses unverändert."
+    },
+    "finish_listening": {
+      "name": "Zuhören beenden",
+      "description": "Sagen Sie, dass Sie das Gerät ein- und ausgeschaltet haben. Mit einem Namen wird es sofort angelegt; ohne Namen fragt WattSplit unter Einstellungen > Reparaturen, was es war.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name des neuen Geräts. Leer lassen, um unter Einstellungen > Reparaturen gefragt zu werden."
+        }
+      }
     }
   },
   "issues": {
@@ -355,6 +378,38 @@
     "setup_steps": {
       "title": "WattSplit: nächste Schritte",
       "description": "Diese Schritte verbessern WattSplit:\n\n{steps}\n\nDieser Eintrag verschwindet von selbst, sobald nichts mehr zu tun ist."
+    },
+    "identified_load": {
+      "title": "WattSplit hat eine Last von etwa {level} W gehört",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Eine Last von etwa {level} W",
+            "description": "Während Sie etwas ein- und ausgeschaltet haben, sah WattSplit etwa {minutes} Minuten lang eine Last von etwa {level} W. Was war es?",
+            "data": {
+              "action": "Was war es?"
+            }
+          },
+          "assign": {
+            "title": "Welches Gerät?",
+            "description": "Wählen Sie das Gerät ohne eigenen Sensor, zu dem diese Last gehört.",
+            "data": {
+              "appliance": "Gerät"
+            }
+          },
+          "new": {
+            "title": "Neues Gerät",
+            "description": "Geben Sie einen Namen ein. WattSplit verfolgt, wann es läuft und wie viel Energie es braucht.",
+            "data": {
+              "name": "Name"
+            }
+          }
+        },
+        "abort": {
+          "no_waiting_appliance": "Sie haben kein Gerät ohne Sensor, dem Sie das zuordnen können. Wählen Sie \"Neues Gerät\".",
+          "not_loaded": "WattSplit läuft gerade nicht. Versuchen Sie es gleich noch einmal."
+        }
+      }
     }
   }
 }

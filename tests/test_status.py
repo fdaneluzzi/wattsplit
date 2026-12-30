@@ -62,3 +62,11 @@ def test_portuguese_and_fallback_language():
     pt = build_status(base(appliances=()), "pt-BR")
     assert "Adicionar aparelho" in pt.checks[0].message
     assert "Add appliance" in build_status(base(appliances=()), "fr").checks[0].message
+
+
+def test_listening_comes_first_with_instructions():
+    status = build_status(base(appliances=(), listening_for_s=240.0))
+    assert status.checks[0].id == "listening"
+    assert "4 min" in status.checks[0].message
+    assert "Finished listening" in status.checks[0].message
+    assert "Terminei de ouvir" in build_status(base(listening_for_s=60.0), "pt-BR").checks[0].message
