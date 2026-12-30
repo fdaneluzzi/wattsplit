@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Listening mode** to identify an appliance without registering anything first: press **Start listening**, switch the appliance on, wait a few minutes, switch it off and press **Finished listening** (also the actions `wattsplit.start_listening` and `wattsplit.finish_listening`, the latter with an optional name). WattSplit takes the power the appliance spent most of its time at and asks "what was it?" in Settings > Repairs, where you name it, give it to an appliance that is waiting, or throw it away. The **Next step** sensor says that it is listening and what to do next. It builds on the assisted identification of 0.6.0, which needed an appliance registered beforehand and Developer tools.
+
+- The Status checks are listed warnings first, so the **Next step** sensor shows the most important thing to do instead of a hint.
+
 ## 0.8.1 - 2026-12-30
 
 - Fix: adding appliances one right after the other could log a `KeyError` while the entry was loading, because a new appliance was not yet known to the engine. It is now skipped and set up by the reload it triggers.

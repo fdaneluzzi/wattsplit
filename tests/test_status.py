@@ -70,3 +70,9 @@ def test_listening_comes_first_with_instructions():
     assert "4 min" in status.checks[0].message
     assert "Finished listening" in status.checks[0].message
     assert "Terminei de ouvir" in build_status(base(listening_for_s=60.0), "pt-BR").checks[0].message
+
+def test_warnings_come_before_hints_in_the_list_of_next_steps():
+    status = build_status(base(untracked_w=2000.0, house_w=3000.0, loads_w=6000.0))
+    levels = [c.level for c in status.checks]
+    assert levels == sorted(levels, key=lambda lv: {"warning": 0, "info": 1}[lv])
+    assert status.checks[0].id == "untracked_high"

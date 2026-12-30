@@ -177,6 +177,11 @@ def build_status(data: StatusInput, language: str = "en") -> Status:
     if not any(c.level != "ok" for c in checks):
         add("all_good", "ok")
 
+    # What to do first: warnings, then hints (the order they were found in within each).
+    checks.sort(
+        key=lambda c: (c.id != "listening", {"warning": 0, "info": 1}.get(c.level, 2))
+    )
+
     state = "ok"
     if not data.appliances:
         state = "setup"
