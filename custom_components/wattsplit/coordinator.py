@@ -206,6 +206,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         self._candidates: list[Candidate] = []
         self._candidates_dirty = True
         self._candidates_at = 0.0
+        self._asked = 0  # loads Repairs really asks about, what the Next step counts
         self._unsub_states: Any = None
         self._debouncer = StateDebouncer(DEBOUNCE_S)
         self._issue_ids: set[str] = set()
@@ -308,10 +309,17 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         tracker = self._rates.get(entity_id)
         return tracker.period_s if tracker else None
 
-    def _read(self, entity_id: str, now: float) -> float | None:
-        """A power reading in W, or None if missing, non-numeric or stale."""
+    def _read(self, entity_id: str, now: float, *, ignore_age: bool = False) -> float | None:
+        """A power reading in W, or None if missing, non-numeric or stale.
+
+        ``ignore_age`` is for a metered appliance: many sensors only report when the
+        value changes, so for a steady load silence means nothing changed (issue #40).
+        Such a reading is dropped only when the state is missing or not numeric.
+        """
         state = self.hass.states.get(entity_id)
-        if state is None or now - self._reported_at.get(entity_id, now) > STALE_AFTER_S:
+        if state is None:
+            return None
+        if not ignore_age and now - self._reported_at.get(entity_id, now) > STALE_AFTER_S:
             return None
         return power_w(state)
 
@@ -326,7 +334,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         """
         values: dict[str, float] = {}
         for device_id, entity_id in self._measured.items():
-            value = self._read(entity_id, now)
+            value = self._read(entity_id, now, ignore_age=True)
             if value is not None and value > 0:
                 values[device_id] = value
         return values
@@ -651,7 +659,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         if self._validators:
             # The shadow engine must still see the metered appliances' consumption.
             for device_id, validator in self._validators.items():
-                truth = self._read(self._measured[device_id], now)
+                truth = self._read(self._measured[device_id], now, ignore_age=True)
                 validator.on_sample(now, {**unsubtracted, **evidence}, truth)
 
         steps = readings
@@ -770,7 +778,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 composed_w=composed,
                 loads_w=loads,
                 untracked_w=untracked,
-                candidates=len(self._candidates),
+                candidates=self._asked,
                 base_ready=self._base.value() is not None,
                 listening_for_s=self.listening_for_s,
             ),
@@ -955,7 +963,10 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
                 and not ignored(c)
             ),
             key=lambda c: -c.count * c.level_w * c.median_duration_s,
-        )[:MAX_ISSUES]
+        )
+        # The hint counts what Repairs asks about, not every load seen twice (#39).
+        self._asked = len(ranked)
+        ranked = ranked[:MAX_ISSUES]
         wanted = {self._issue_id(c): c for c in ranked}
         for issue_id in self._issue_ids - set(wanted):
             # Deleting an ignored item would drop its dismissal from the registry,
