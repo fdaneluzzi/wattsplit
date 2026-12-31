@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.1 - 2026-12-31
 
 - New option **Keep appliances in the Energy dashboard** (on for new setups, off for existing ones until ticked in the options): the estimated energy of every appliance that has no energy counter or power sensor of its own (a pool pump, a shower...) is added to the Energy dashboard as an individual device when the appliance is created, and taken out again when the appliance, or the integration, is removed, so no broken entry is left behind. Only what WattSplit added is ever removed; a device you added or removed by hand is left alone, and appliances that already have a counter are not added, so nothing is counted twice. It replaces the one-time "Add estimates to the Energy dashboard" checkbox, which stays for now.
 
