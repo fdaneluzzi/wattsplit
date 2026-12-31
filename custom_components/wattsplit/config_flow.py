@@ -37,6 +37,7 @@ from .const import (
     CONF_SAMPLE_INTERVAL,
     CONF_STATE_DELAY,
     CONF_STATE_ENTITY,
+    CONF_SYNC_ENERGY,
     DEFAULT_MIN_STEP_W,
     DEFAULT_SAMPLE_INTERVAL_S,
     DOMAIN,
@@ -93,7 +94,9 @@ class WattSplitConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             sources = _clean_sources(user_input)
             if _has_consumption_source(sources):
-                return self.async_create_entry(title="WattSplit", data={}, options=sources)
+                return self.async_create_entry(
+                    title="WattSplit", data={}, options={**sources, CONF_SYNC_ENERGY: True}
+                )
             errors["base"] = "no_source"
 
         suggested = user_input
@@ -154,6 +157,7 @@ class WattSplitOptionsFlow(OptionsFlow):
                         )
                 if user_input.get(CONF_EXPORT_ENERGY):
                     await async_export_estimates_to_energy(self.hass, self.config_entry)
+                options[CONF_SYNC_ENERGY] = bool(user_input.get(CONF_SYNC_ENERGY))
                 options[CONF_SAMPLE_INTERVAL] = user_input[CONF_SAMPLE_INTERVAL]
                 options[CONF_MIN_STEP] = user_input[CONF_MIN_STEP]
                 if user_input.get(CONF_EVIDENCE):  # empty = use the default
@@ -166,6 +170,7 @@ class WattSplitOptionsFlow(OptionsFlow):
                 vol.Optional(CONF_EVIDENCE): _POWER_SENSORS,
                 vol.Optional(CONF_IMPORT_ENERGY, default=False): bool,
                 vol.Optional(CONF_EXPORT_ENERGY, default=False): bool,
+                vol.Optional(CONF_SYNC_ENERGY, default=True): bool,
                 vol.Required(
                     CONF_SAMPLE_INTERVAL, default=DEFAULT_SAMPLE_INTERVAL_S
                 ): selector.NumberSelector(

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New option **Keep appliances in the Energy dashboard** (on for new setups, off for existing ones until ticked in the options): the estimated energy of every appliance that has no energy counter or power sensor of its own (a pool pump, a shower...) is added to the Energy dashboard as an individual device when the appliance is created, and taken out again when the appliance, or the integration, is removed, so no broken entry is left behind. Only what WattSplit added is ever removed; a device you added or removed by hand is left alone, and appliances that already have a counter are not added, so nothing is counted twice. It replaces the one-time "Add estimates to the Energy dashboard" checkbox, which stays for now.
+
 ## 0.9.0 - 2026-12-30
 
 - **Listening mode** to identify an appliance without registering anything first: press **Start listening**, switch the appliance on, wait a few minutes, switch it off and press **Finished listening** (also the actions `wattsplit.start_listening` and `wattsplit.finish_listening`, the latter with an optional name). WattSplit takes the power the appliance spent most of its time at and asks "what was it?" in Settings > Repairs, where you name it, give it to an appliance that is waiting, or throw it away. The **Next step** sensor says that it is listening and what to do next. It builds on the assisted identification of 0.6.0, which needed an appliance registered beforehand and Developer tools.
