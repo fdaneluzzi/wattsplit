@@ -116,7 +116,8 @@
           "sample_interval": "Abtastintervall",
           "min_step_w": "Kleinster erkennbarer Leistungssprung",
           "import_energy": "Aus dem Energie-Dashboard importieren (einmalig)",
-          "export_energy": "Schätzungen zum Energie-Dashboard hinzufügen (einmalig)"
+          "export_energy": "Schätzungen zum Energie-Dashboard hinzufügen (einmalig)",
+          "sync_energy": "Geräte im Energie-Dashboard halten"
         },
         "data_description": {
           "house_entity": "Ein bereits vorhandener Sensor für den Gesamtverbrauch. Falls angegeben, wird er als Wert für das ganze Haus verwendet.",
@@ -128,7 +129,8 @@
           "sample_interval": "Wie oft WattSplit die Messwerte abfragt. Über welchen Zeitraum gemittelt wird, ergibt sich automatisch daraus, wie oft jeder Sensor tatsächlich Werte meldet.",
           "min_step_w": "Eine Untergrenze. Jeder Messkanal hebt sie automatisch so weit an, dass sie über seinem eigenen Rauschen liegt.",
           "import_energy": "Füllt leere Quellenlisten mit den Leistungssensoren für Netz, Solar und Batterie aus dem Dashboard und legt für jedes dort eingetragene Einzelgerät ein Gerät an (Ein/Aus-Entität und Energiezähler werden anhand desselben Geräts vermutet). Bereits hinzugefügte Geräte bleiben unverändert.",
-          "export_energy": "Fügt die geschätzte Energie von Geräten ohne eigenen Energiezähler (Poolpumpe, Durchlauferhitzer …) als Einzelgeräte zum Energie-Dashboard hinzu, damit sie dort nicht mehr unter „Nicht erfasster Verbrauch“ fallen. Geräte mit eigenem Zähler bleiben unverändert, und es wird nichts entfernt."
+          "export_energy": "Fügt die geschätzte Energie von Geräten ohne eigenen Energiezähler (Poolpumpe, Durchlauferhitzer …) als Einzelgeräte zum Energie-Dashboard hinzu, damit sie dort nicht mehr unter „Nicht erfasster Verbrauch“ fallen. Geräte mit eigenem Zähler bleiben unverändert, und es wird nichts entfernt.",
+          "sync_energy": "Fügt die geschätzte Energie von Geräten ohne eigenen Energiezähler oder Leistungssensor (eine Poolpumpe, eine Dusche...) als einzelne Geräte zum Energie-Dashboard hinzu und entfernt sie wieder, wenn das Gerät aus WattSplit gelöscht wird. Es wird nur entfernt, was WattSplit selbst hinzugefügt hat; Geräte mit eigenem Zähler bleiben unberührt, nichts wird doppelt gezählt."
         }
       }
     },

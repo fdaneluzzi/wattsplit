@@ -116,7 +116,8 @@
           "sample_interval": "Sampling interval",
           "min_step_w": "Smallest step to detect",
           "import_energy": "Import from the Energy dashboard (once)",
-          "export_energy": "Add estimates to the Energy dashboard (once)"
+          "export_energy": "Add estimates to the Energy dashboard (once)",
+          "sync_energy": "Keep appliances in the Energy dashboard"
         },
         "data_description": {
           "house_entity": "A ready-made total consumption sensor. If set, it is used as the whole-home value.",
@@ -128,7 +129,8 @@
           "sample_interval": "How often the engine looks at its inputs. How long it averages is set automatically from how often each sensor actually reports.",
           "min_step_w": "A floor. Each channel raises it automatically to clear its own noise.",
           "import_energy": "Fills empty source lists with the dashboard's grid, solar and battery power sensors, and adds an appliance for each of its individual devices (with its on/off entity and energy counter guessed from the same device). Devices already added are left alone.",
-          "export_energy": "Adds the estimated energy of appliances that have no energy counter of their own (a pool pump, a shower...) as individual devices of the Energy dashboard, so they stop being part of its 'untracked consumption'. Appliances that already have a counter are left alone and nothing is removed."
+          "export_energy": "Adds the estimated energy of appliances that have no energy counter of their own (a pool pump, a shower...) as individual devices of the Energy dashboard, so they stop being part of its 'untracked consumption'. Appliances that already have a counter are left alone and nothing is removed.",
+          "sync_energy": "Adds the estimated energy of appliances that have no energy counter or power sensor of their own (a pool pump, a shower...) to the Energy dashboard as individual devices, and takes them out again when the appliance is removed from WattSplit. Only what WattSplit added is ever removed; appliances that already have a counter are left alone, so nothing is counted twice."
         }
       }
     },

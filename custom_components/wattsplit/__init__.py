@@ -7,8 +7,9 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 
-from .const import DOMAIN
+from .const import CONF_SYNC_ENERGY, DOMAIN
 from .coordinator import WattSplitConfigEntry, WattSplitCoordinator
+from .energy_import import async_forget_energy, async_sync_energy
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
 
@@ -22,7 +23,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: WattSplitConfigEntry) ->
     _register_services(hass)
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await async_sync_energy(hass, entry, bool(entry.options.get(CONF_SYNC_ENERGY, False)))
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: WattSplitConfigEntry) -> None:
+    """Take back what was added to the Energy dashboard."""
+    await async_forget_energy(hass, entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: WattSplitConfigEntry) -> bool:

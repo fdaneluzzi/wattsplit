@@ -116,7 +116,8 @@
           "sample_interval": "Intervalo de amostragem",
           "min_step_w": "Menor degrau a detectar",
           "import_energy": "Importar do painel de Energia (uma vez)",
-          "export_energy": "Adicionar as estimativas ao painel de Energia (uma vez)"
+          "export_energy": "Adicionar as estimativas ao painel de Energia (uma vez)",
+          "sync_energy": "Manter os aparelhos no painel de Energia"
         },
         "data_description": {
           "house_entity": "Um sensor de consumo total já pronto. Se informado, é usado como o valor da casa inteira.",
@@ -128,7 +129,8 @@
           "sample_interval": "Com que frequência o motor olha as entradas. O tempo de média é ajustado automaticamente pela frequência com que cada sensor realmente reporta.",
           "min_step_w": "Um piso. Cada canal o eleva sozinho para superar o próprio ruído.",
           "import_energy": "Preenche as listas de fontes vazias com os sensores de potência de rede, solar e bateria do painel, e adiciona um aparelho para cada dispositivo individual dele (com a entidade liga/desliga e o contador de energia deduzidos do mesmo dispositivo). Dispositivos já adicionados são mantidos.",
-          "export_energy": "Adiciona a energia estimada dos aparelhos que não têm contador de energia próprio (uma bomba de piscina, um chuveiro...) como dispositivos individuais do painel de Energia, para deixarem de fazer parte do 'consumo não rastreado' dele. Aparelhos que já têm contador são mantidos como estão e nada é removido."
+          "export_energy": "Adiciona a energia estimada dos aparelhos que não têm contador de energia próprio (uma bomba de piscina, um chuveiro...) como dispositivos individuais do painel de Energia, para deixarem de fazer parte do 'consumo não rastreado' dele. Aparelhos que já têm contador são mantidos como estão e nada é removido.",
+          "sync_energy": "Adiciona ao painel de Energia, como dispositivos individuais, a energia estimada dos aparelhos que não têm contador de energia nem sensor de potência próprio (uma bomba de piscina, um chuveiro...), e tira de lá quando o aparelho é removido do WattSplit. Só o que o WattSplit adicionou é removido; aparelhos que já têm contador ficam como estão, então nada é contado duas vezes."
         }
       }
     },
