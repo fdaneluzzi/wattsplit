@@ -85,6 +85,7 @@ from .engine import (
     replay,
     timing_for,
 )
+from .engine.asking import askable, is_stale
 from .engine.clock import format_duration
 from .engine.status import ApplianceInfo, Status, StatusInput, build_status
 from .helpers import (
@@ -319,7 +320,7 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         state = self.hass.states.get(entity_id)
         if state is None:
             return None
-        if not ignore_age and now - self._reported_at.get(entity_id, now) > STALE_AFTER_S:
+        if is_stale(now - self._reported_at.get(entity_id, now), STALE_AFTER_S, metered=ignore_age):
             return None
         return power_w(state)
 
@@ -953,16 +954,11 @@ class WattSplitCoordinator(DataUpdateCoordinator[WattSplitData]):
         if self._snoozes.changed:
             self._snoozes.changed = False
             self._save_snoozes()
-        ranked = sorted(
-            (
-                c
-                for c in visible
-                if c.coherent  # runs that last wildly different times are several sources
-                and c.count >= ISSUE_MIN_COUNT
-                and c.level_w >= ISSUE_MIN_LEVEL_W
-                and not ignored(c)
-            ),
-            key=lambda c: -c.count * c.level_w * c.median_duration_s,
+        ranked = askable(
+            visible,
+            ignored,
+            min_count=ISSUE_MIN_COUNT,
+            min_level_w=ISSUE_MIN_LEVEL_W,
         )
         # The hint counts what Repairs asks about, not every load seen twice (#39).
         self._asked = len(ranked)
