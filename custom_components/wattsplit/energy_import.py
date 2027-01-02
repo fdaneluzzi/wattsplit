@@ -15,6 +15,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.storage import Store
 
 from .const import (
     CONF_ENERGY_ENTITY,
@@ -23,6 +24,7 @@ from .const import (
     DOMAIN,
     SUBENTRY_APPLIANCE,
 )
+from .engine.energy_sync import plan_energy_sync
 from .engine.states import pick_counter, pick_power_sensor, pick_state_entity
 
 _LOGGER = logging.getLogger(__name__)
@@ -205,3 +207,56 @@ async def async_export_estimates_to_energy(hass: HomeAssistant, entry: ConfigEnt
     if added:
         await manager.async_update({key: devices})
     return added
+
+
+async def async_sync_energy(hass: HomeAssistant, entry: ConfigEntry, enabled: bool) -> None:
+    """Keep the Energy dashboard in step with the appliances, adding and removing.
+
+    Appliances without an energy counter or power sensor of their own are added as
+    individual devices (the others are already in the dashboard through their own
+    counters, and adding the estimate too would count them twice). Only what
+    WattSplit added itself is ever removed: it is remembered, so an appliance that is
+    deleted from WattSplit (or the integration itself) does not leave a broken entry,
+    and a device the user added or removed by hand is left alone.
+    """
+    store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.energy")
+    managed = set((await store.async_load() or {}).get("managed", []))
+    if not enabled and not managed:
+        return
+    try:
+        from homeassistant.components.energy.data import async_get_manager
+
+        manager = await async_get_manager(hass)
+    except Exception:  # noqa: BLE001 - the dashboard is optional, never fatal
+        _LOGGER.debug("Energy dashboard preferences are not available", exc_info=True)
+        return
+    if not manager.data:
+        return
+
+    wanted: dict[str, str] = {}
+    if enabled:
+        registry = er.async_get(hass)
+        for subentry in entry.subentries.values():
+            if subentry.data.get(CONF_ENERGY_ENTITY) or subentry.data.get(CONF_POWER_ENTITY):
+                continue
+            entity_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, f"{subentry.subentry_id}_estimated_energy"
+            )
+            if entity_id:
+                wanted[entity_id] = subentry.title
+
+    key = "devices" if "devices" in manager.data else "device_consumption"
+    devices = list(manager.data.get(key, []))
+    updated, now_managed = plan_energy_sync(devices, wanted, managed)
+    if key == "devices":
+        updated = [d if "resource" in d else {**d, "resource": "electricity"} for d in updated]
+    if updated != devices:
+        await manager.async_update({key: updated})
+    if now_managed != managed:
+        await store.async_save({"managed": sorted(now_managed)})
+
+
+async def async_forget_energy(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The entry is being removed: take back what it added to the dashboard."""
+    await async_sync_energy(hass, entry, False)
+    await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.energy").async_remove()

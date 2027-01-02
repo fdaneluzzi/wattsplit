@@ -2,7 +2,14 @@
 
 ## Unreleased
 
-- Fix: on Home Assistant 2027.1 the Energy dashboard import found no grid, solar, battery or devices, and adding the estimates to the Energy dashboard was dropped without an error. 2027.1 keeps the dashboard settings as `sources` and `devices`; both the new and the old form are read and written now.
+- Fix: on Home Assistant 2027.1 the Energy dashboard import found no grid, solar, battery or devices, and adding the estimates to the Energy dashboard was dropped without an error. 2027.1 keeps the dashboard settings as `sources` and `devices`; both the new and the old form are read and written now, including the automatic "Keep appliances in the Energy dashboard" sync (thanks @Rustam751, #45).
+
+## 0.9.1 - 2026-12-31
+
+- Fix (#40): a metered appliance whose power sensor stays silent is no longer dropped after 15 minutes. Many sensors only report when the value changes, so a steady load (a heat pump, a network rack) was moved to untracked and came back as a false discovered load. Its last reading is now kept while the state is numeric, and dropped only when it is `unavailable` or `unknown`. The grid, house and generation sensors keep the 15-minute limit.
+- Fix (#39): the **Next step** hint counted every load seen twice, so it could send you to an empty Settings > Repairs. It now counts only the loads Repairs really asks about.
+
+- New option **Keep appliances in the Energy dashboard** (on for new setups, off for existing ones until ticked in the options): the estimated energy of every appliance that has no energy counter or power sensor of its own (a pool pump, a shower...) is added to the Energy dashboard as an individual device when the appliance is created, and taken out again when the appliance, or the integration, is removed, so no broken entry is left behind. Only what WattSplit added is ever removed; a device you added or removed by hand is left alone, and appliances that already have a counter are not added, so nothing is counted twice. It replaces the one-time "Add estimates to the Energy dashboard" checkbox, which stays for now.
 
 ## 0.9.0 - 2026-12-30
 
