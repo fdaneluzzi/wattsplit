@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.2 - 2027-01-02
 
 - Fix: on Home Assistant 2027.1 the Energy dashboard import found no grid, solar, battery or devices, and adding the estimates to the Energy dashboard was dropped without an error. 2027.1 keeps the dashboard settings as `sources` and `devices`; both the new and the old form are read and written now, including the automatic "Keep appliances in the Energy dashboard" sync (thanks @Rustam751, #45).
 
