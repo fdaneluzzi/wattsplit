@@ -336,10 +336,20 @@ class Disaggregator:
             # device takes it only when its own match is clearly better.
             rival = min(closing, key=lambda h: h[2], default=None)
             if rival is None or err <= rival[2] * self._CLOSE_BONUS:
-                state_dev.claim(edge)
-                return state_dev.spec.device_id
-            hits = [rival]
-
+                # A variable appliance fits any step, so its claim is a weak one: a
+                # latent appliance whose declared level fits the step better gets
+                # it (a hob's hood is on while the kettle tap runs; issue #5).
+                better = (
+                    [h for h in hits if not h[3] and h[2] < err]
+                    if state_dev.spec.is_variable
+                    else []
+                )
+                if not better:
+                    state_dev.claim(edge)
+                    return state_dev.spec.device_id
+                hits = better
+            else:
+                hits = [rival]
         if hits:
             dev, level, _, restart = min(hits, key=lambda h: h[2])
             if restart:
@@ -395,6 +405,15 @@ class Disaggregator:
                 self._incoherent_since = None
         else:
             self._incoherent_since = None
+
+        # A variable appliance that an entity says is on follows steps, and a missed
+        # fall would leave it above what the home draws. It cannot draw more than the
+        # home minus what the inferred appliances running beside it claim.
+        others = sum(d.level_w for d in self._latent.values() if d.is_on)
+        room = max(0.0, house_w - others)
+        for sdev in self._state.values():
+            if sdev.spec.is_variable and sdev.is_on and sdev.level_w > room:
+                sdev.level_w = room
         return closed
 
     # -- discovery, specs, estimates -----------------------------------------------
