@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Fix (#5, #44): a *variable power* appliance (an induction hob) with an on/off entity no longer takes a step away from an appliance whose declared level fits it better (a kettle running while the hood is on), and its power is capped at what the home draws minus the other running inferred appliances, so a missed fall can no longer leave it above the whole house.
+- A *variable power* appliance that pulses its full power on and off (an induction hob on a low setting) now reads as one steady use: after three short pulses in a row it shows the average power over the session and stays on until it has been quiet for three minutes. The energy is the same, and the on/off sensor no longer flickers every few seconds.
 
 ## 0.9.2 - 2027-01-02
 

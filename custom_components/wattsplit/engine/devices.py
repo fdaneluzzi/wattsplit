@@ -31,6 +31,13 @@ class LatentDevice:
         self.runs: deque[float] = deque(maxlen=50)  # durations of runs that ended normally
         self.forced_closes = 0  # runs ended without seeing their down-step
         self.overlong: deque[float] = deque(maxlen=5)  # ended by a down-step past the limit
+        # A variable appliance held by a thermostat or on a low setting pulses its
+        # full power on and off; the pulses of one use form a session (issue #5).
+        self._session_start: float | None = None
+        self._last_fall: float | None = None
+        self._pulses = 0
+        self._on_s = 0.0
+        self._peak_w = 0.0
 
     @property
     def awaiting_discovery(self) -> bool:
@@ -135,7 +142,55 @@ class LatentDevice:
             limit = max(limit, 1.3 * max(recent))
         return limit
 
+    # -- pulse sessions (variable appliances) ------------------------------------------
+
+    SESSION_MIN_PULSES = 3
+    SESSION_MAX_PULSE_S = 120.0  # a pulse is shorter than this
+    SESSION_MAX_GAP_S = 180.0  # and the next starts within this of the last fall
+
+    def _session_rise(self, ts: float) -> None:
+        if self._last_fall is None or ts - self._last_fall > self.SESSION_MAX_GAP_S:
+            self._session_start, self._pulses, self._on_s, self._peak_w = ts, 0, 0.0, 0.0
+
+    def _session_fall(self, start: float, ts: float) -> None:
+        if ts - start > self.SESSION_MAX_PULSE_S:
+            self._session_start, self._pulses, self._on_s = None, 0, 0.0
+            self._last_fall = None
+            return
+        self._pulses += 1
+        self._on_s += ts - start
+        self._last_fall = ts
+
+    def session_report(self, now: float) -> tuple[bool, float]:
+        """``(is_on, power_w)`` as shown: a pulse train reads as one steady use.
+
+        After three short pulses in a row the appliance shows the power it averages
+        over the session (peak x on-time / elapsed time) and stays on until it has
+        been quiet for the gap. Energy stays right, and the on/off sensor stops
+        flickering. Anything else reads as it is.
+        """
+        if not self.spec.is_variable or self._session_start is None:
+            return self.is_on, self.level_w
+        if self.is_on:
+            self._peak_w = max(self._peak_w, self.level_w)
+            on_s = self._on_s + (now - (self.since or now))
+        else:
+            if self._last_fall is None or now - self._last_fall > self.SESSION_MAX_GAP_S:
+                return False, 0.0
+            on_s = self._on_s
+        if self._pulses < self.SESSION_MIN_PULSES:
+            return self.is_on, self.level_w
+        end = now if self.is_on else self._last_fall
+        elapsed = max(end - self._session_start, 1.0)
+        return True, self._peak_w * min(1.0, on_s / elapsed)
+
     def apply(self, new_level_w: float, ts: float) -> None:
+        if self.spec.is_variable:
+            if new_level_w > 0 and self.level_w == 0:
+                self._session_rise(ts)
+            elif new_level_w == 0 and self.since is not None:
+                self._session_fall(self.since, ts)
+            self._peak_w = max(self._peak_w, new_level_w)
         if new_level_w > 0 and self.level_w == 0:
             self.since = ts
         elif new_level_w == 0:

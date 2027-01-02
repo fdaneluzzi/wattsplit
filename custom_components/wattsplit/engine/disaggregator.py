@@ -75,6 +75,7 @@ class Disaggregator:
         self._default_timing = (before_s, after_s, skip_s, min_window_s)
         self._channel_timing: dict[str, tuple[float, float, float, float]] = {}
         self._track = track_toggles
+        self._now = 0.0  # the latest time the engine has seen, for pulse sessions
         self._latent: dict[str, LatentDevice] = {}
         self._state: dict[str, StateDevice] = {}
         self._measured: set[str] = set()
@@ -166,6 +167,7 @@ class Disaggregator:
         and a toggle can finish on some channels before others. The caller
         should persist the returned records (see ``EdgeLog``).
         """
+        self._now = max(self._now, ts)
         for channel, value in readings.items():
             before_s, after_s, skip_s, _ = self._timing(channel)
             samples = self._samples.setdefault(channel, deque())
@@ -272,6 +274,7 @@ class Disaggregator:
         and nobody explains it, the result is ``None`` even though part of the
         edge was claimed, so the log keeps showing it as unexplained.
         """
+        self._now = max(self._now, edge.ts)
         self._t_first = edge.ts if self._t_first is None else min(self._t_first, edge.ts)
         self._t_last = max(self._t_last, edge.ts)
         claimant: str | None = None
@@ -580,10 +583,11 @@ class Disaggregator:
         out: dict[str, Estimate] = {}
         for lat in self._latent.values():
             waiting = lat.awaiting_discovery
+            shown_on, shown_w = lat.session_report(self._now)
             out[lat.spec.device_id] = Estimate(
                 lat.spec.device_id,
-                lat.is_on,
-                lat.level_w,
+                shown_on,
+                shown_w,
                 0.0 if waiting else 0.8,
                 "awaiting_discovery" if waiting else "inferred_from_edges",
             )
