@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix (#5, #44): a *variable power* appliance (an induction hob) with an on/off entity no longer takes a step away from an appliance whose declared level fits it better (a kettle running while the hood is on), and its power is capped at what the home draws minus the other running inferred appliances, so a missed fall can no longer leave it above the whole house.
+
 ## 0.9.2 - 2027-01-02
 
 - Fix: on Home Assistant 2027.1 the Energy dashboard import found no grid, solar, battery or devices, and adding the estimates to the Energy dashboard was dropped without an error. 2027.1 keeps the dashboard settings as `sources` and `devices`; both the new and the old form are read and written now, including the automatic "Keep appliances in the Energy dashboard" sync (thanks @Rustam751, #45).
