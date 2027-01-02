@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix: on Home Assistant 2027.1 the Energy dashboard import found no grid, solar, battery or devices, and adding the estimates to the Energy dashboard was dropped without an error. 2027.1 keeps the dashboard settings as `sources` and `devices`; both the new and the old form are read and written now, including the automatic "Keep appliances in the Energy dashboard" sync (thanks @Rustam751, #45).
+
 ## 0.9.1 - 2026-12-31
 
 - Fix (#40): a metered appliance whose power sensor stays silent is no longer dropped after 15 minutes. Many sensors only report when the value changes, so a steady load (a heat pump, a network rack) was moved to untracked and came back as a false discovered load. Its last reading is now kept while the state is numeric, and dropped only when it is `unavailable` or `unknown`. The grid, house and generation sensors keep the 15-minute limit.

@@ -48,6 +48,31 @@ def _power_sensor(source: dict[str, Any]) -> str | None:
     return source.get("stat_rate") or (source.get("power_config") or {}).get("stat_rate")
 
 
+# Home Assistant 2027.1 stores the preferences as "sources" and "devices", each
+# with a "resource", and renames the source types. Older versions use
+# "energy_sources" and "device_consumption".
+_SOURCE_KINDS = {
+    "grid": "grid",
+    "solar": "solar",
+    "battery": "battery",
+    "meter": "grid",
+    "production": "solar",
+    "storage": "battery",
+}
+
+
+def _electricity_sources(prefs: dict[str, Any]) -> list[dict[str, Any]]:
+    if "sources" not in prefs:
+        return list(prefs.get("energy_sources", []))
+    return [s for s in prefs["sources"] if s.get("resource") == "electricity"]
+
+
+def _electricity_devices(prefs: dict[str, Any]) -> list[dict[str, Any]]:
+    if "devices" not in prefs:
+        return list(prefs.get("device_consumption", []))
+    return [d for d in prefs["devices"] if d.get("resource") == "electricity"]
+
+
 async def async_read_energy_dashboard(hass: HomeAssistant) -> EnergyImport | None:
     """What the Energy dashboard is configured with, or None if nothing/unavailable."""
     try:
@@ -64,11 +89,11 @@ async def async_read_energy_dashboard(hass: HomeAssistant) -> EnergyImport | Non
     grid: list[str] = []
     generation: list[str] = []
     battery: list[str] = []
-    for source in prefs.get("energy_sources", []):
+    for source in _electricity_sources(prefs):
         power = _power_sensor(source)
         if not power:
             continue
-        kind = source.get("type")
+        kind = _SOURCE_KINDS.get(source.get("type"))
         if kind == "grid":
             grid.append(power)
         elif kind == "solar":
@@ -77,7 +102,7 @@ async def async_read_energy_dashboard(hass: HomeAssistant) -> EnergyImport | Non
             battery.append(power)
     devices = tuple(
         EnergyDevice(d.get("name") or d["stat_consumption"], d["stat_consumption"])
-        for d in prefs.get("device_consumption", [])
+        for d in _electricity_devices(prefs)
         if d.get("stat_consumption")
     )
     return EnergyImport(tuple(grid), tuple(generation), tuple(battery), devices)
@@ -162,7 +187,8 @@ async def async_export_estimates_to_energy(hass: HomeAssistant, entry: ConfigEnt
     if not manager.data:
         return []
 
-    devices = list(manager.data.get("device_consumption", []))
+    key = "devices" if "devices" in manager.data else "device_consumption"
+    devices = list(manager.data.get(key, []))
     present = {d["stat_consumption"] for d in devices}
     registry = er.async_get(hass)
     added: list[str] = []
@@ -173,10 +199,13 @@ async def async_export_estimates_to_energy(hass: HomeAssistant, entry: ConfigEnt
             "sensor", DOMAIN, f"{subentry.subentry_id}_estimated_energy"
         )
         if entity_id and entity_id not in present:
-            devices.append({"stat_consumption": entity_id, "name": subentry.title})
+            device = {"stat_consumption": entity_id, "name": subentry.title}
+            if key == "devices":
+                device["resource"] = "electricity"
+            devices.append(device)
             added.append(subentry.title)
     if added:
-        await manager.async_update({"device_consumption": devices})
+        await manager.async_update({key: devices})
     return added
 
 
@@ -216,10 +245,13 @@ async def async_sync_energy(hass: HomeAssistant, entry: ConfigEntry, enabled: bo
             if entity_id:
                 wanted[entity_id] = subentry.title
 
-    devices = list(manager.data.get("device_consumption", []))
+    key = "devices" if "devices" in manager.data else "device_consumption"
+    devices = list(manager.data.get(key, []))
     updated, now_managed = plan_energy_sync(devices, wanted, managed)
+    if key == "devices":
+        updated = [d if "resource" in d else {**d, "resource": "electricity"} for d in updated]
     if updated != devices:
-        await manager.async_update({"device_consumption": updated})
+        await manager.async_update({key: updated})
     if now_managed != managed:
         await store.async_save({"managed": sorted(now_managed)})
 
